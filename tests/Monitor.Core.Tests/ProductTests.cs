@@ -46,6 +46,7 @@ public class ReportExporterTests
     }
 }
 
+[Collection("Localization")]   // switches the shared °C/°F setting
 public class FormatUnitsTests
 {
     [Fact]

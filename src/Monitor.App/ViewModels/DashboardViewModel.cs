@@ -86,7 +86,7 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         Metrics = Format.Metrics(s);
         Note = Format.ReasonNote(s.Reason) ?? "";
         // Integrated graphics (small memory carve-out, no temperature sensor): say why there's no reading.
-        if (s.Kind == ComponentKind.Gpu && s.Temperature is null && c?.Get(SensorRole.GpuVramTotal) is { } vram && vram < 2048)
+        if (s.Kind == ComponentKind.Gpu && s.Temperature is null && DashboardViewModel.IsIntegratedGpu(c))
             Note = Loc.T("Reason.IntegratedGpu");
         SortTemperature = s.Temperature ?? -1;
         HasTemperature = s.Temperature is not null;
@@ -267,7 +267,14 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
 
         var worst = payload.Statuses.Where(s => s.Status != HeatStatus.Unknown).OrderByDescending(s => s.Status).ThenByDescending(s => s.Temperature).FirstOrDefault();
+        // Never say "all good" about parts we can't read (e.g. the CPU before its driver is installed).
+        Missing = MissingTemperatures(shown, id => byId.GetValueOrDefault(id));
         if (worst is null) { Summary = Loc.T(payload.Statuses.Count > 0 ? "Summary.NoSensors" : "Summary.NoReadings"); SummaryBrush = Format.StatusBrush(HeatStatus.Unknown); }
+        else if (worst.Status <= HeatStatus.Warm && Missing.Count > 0)
+        {
+            Summary = Loc.T("Summary.Partial", MissingList(Missing));
+            SummaryBrush = Format.StatusBrush(HeatStatus.Unknown);
+        }
         else if (worst.Status <= HeatStatus.Warm) { Summary = Loc.T("Summary.AllFine"); SummaryBrush = Format.StatusBrush(worst.Status); }
         else
         {
@@ -300,6 +307,31 @@ public sealed partial class DashboardViewModel : ObservableObject
         c is not null
         && c.Sensors.Any(s => s.Value is not null)
         && (c.Kind != ComponentKind.Memory || c.Get(SensorRole.MemoryLoad) is not null);
+
+    private IReadOnlyList<ComponentKind> _missing = [];
+    /// <summary>Kinds of key parts (CPU, dedicated GPU, drives) shown on the dashboard but with no temperature now.</summary>
+    public IReadOnlyList<ComponentKind> Missing
+    {
+        get => _missing;
+        private set { if (!value.SequenceEqual(_missing)) { _missing = value; Raise(); Raise(nameof(TipsEmptyText)); } }
+    }
+
+    /// <summary>"No tips" only claims "nothing looks off" when every key part can be read.</summary>
+    public string TipsEmptyText => Missing.Count == 0 ? Loc.T("Tips.Empty") : Loc.T("Tips.EmptyPartial", MissingList(Missing));
+
+    internal static string MissingList(IEnumerable<ComponentKind> kinds) => string.Join(", ", kinds.Select(Format.KindWord));
+
+    /// <summary>
+    /// Key parts with a card but no temperature reading. Integrated graphics are left out: they have no sensor of
+    /// their own by design (their heat shows in the CPU temperature) and their card already says so.
+    /// </summary>
+    internal static IReadOnlyList<ComponentKind> MissingTemperatures(IEnumerable<ComponentStatus> shown, Func<string, ComponentSnapshot?> snapshotOf) =>
+        shown.Where(s => s.Temperature is null && s.Kind is ComponentKind.Cpu or ComponentKind.Gpu or ComponentKind.Storage)
+             .Where(s => s.Kind != ComponentKind.Gpu || !IsIntegratedGpu(snapshotOf(s.ComponentId)))
+             .Select(s => s.Kind).Distinct().OrderBy(k => k).ToList();
+
+    /// <summary>Integrated graphics: a small memory carve-out (dedicated cards have 2 GB or more).</summary>
+    internal static bool IsIntegratedGpu(ComponentSnapshot? c) => c?.Get(SensorRole.GpuVramTotal) is { } vram && vram < 2048;
 
     /// <summary>Temperature when the part has one; otherwise use in % (memory, or a CPU without its driver).</summary>
     internal static Ui.ChartMetric MetricFor(ComponentCardViewModel card) =>

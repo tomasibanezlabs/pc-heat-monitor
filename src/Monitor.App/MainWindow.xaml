@@ -272,7 +272,7 @@
                     <Border x:Name="TipsSection" Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
                         <StackPanel>
                             <TextBlock Text="{l:Tr Tips.Title}" FontWeight="SemiBold" />
-                            <TextBlock Text="{l:Tr Tips.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                            <TextBlock Text="{Binding TipsEmptyText}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding NoTips, Converter={StaticResource BoolVis}}" />
                             <ItemsControl ItemsSource="{Binding TipRows}" Focusable="False">
                                 <ItemsControl.ItemTemplate>

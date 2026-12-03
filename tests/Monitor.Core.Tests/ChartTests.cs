@@ -11,6 +11,7 @@ namespace PcHeatMonitor.Tests;
 /// History chart units and line (task 07, bug seen on the test PC: the Memory chart showed "100°, 80°…" for a
 /// % metric and drew no line, because history stores temperature and RAM has none).
 /// </summary>
+[Collection("Localization")]   // switches the shared °C/°F setting
 public class ChartTests
 {
     private static readonly DateTimeOffset T0 = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
