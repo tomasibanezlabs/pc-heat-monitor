@@ -44,8 +44,10 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
-en.PawnIOTask=Install the PawnIO driver {#PawnIOVersion} (needed for CPU temperature; downloaded from its official GitHub release and checked)
-es.PawnIOTask=Instalar el driver PawnIO {#PawnIOVersion} (necesario para la temperatura de la CPU; se descarga de su versión oficial en GitHub y se verifica)
+en.PawnIOTask=Install the PawnIO driver {#PawnIOVersion} by namazso, needed for CPU temperatures. Downloads about 3.4 MB from its official GitHub release and checks it.
+es.PawnIOTask=Instalar el driver PawnIO {#PawnIOVersion} de namazso, necesario para las temperaturas de la CPU. Descarga unos 3,4 MB de su versión oficial en GitHub y la verifica.
+en.PawnIOAlready=The PawnIO driver is already installed, so CPU temperatures can be read.
+es.PawnIOAlready=El driver PawnIO ya está instalado, así que se pueden leer las temperaturas de la CPU.
 en.PawnIOStatus=Downloading and installing the PawnIO driver...
 es.PawnIOStatus=Descargando e instalando el driver PawnIO...
 en.PawnIORestart=Restart your PC to see CPU temperatures.
@@ -97,6 +99,7 @@ const
   PawnIOKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO';
 
 var
+  PawnIOWasInstalled: Boolean;
   PawnIOResult: Integer;   { -1: not attempted; else the exit code of PcHeatMonitor.exe --install-pawnio }
 
 function PawnIOInstalled: Boolean;
@@ -107,6 +110,9 @@ end;
 function InitializeSetup: Boolean;
 begin
   PawnIOResult := -1;
+  PawnIOWasInstalled := PawnIOInstalled;
+  if PawnIOWasInstalled then
+    Log('PawnIO already installed (registry key HKLM64\' + PawnIOKey + ' exists): checkbox hidden, nothing downloaded.');
   Result := True;
 end;
 
@@ -132,7 +138,9 @@ procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID = wpFinished then
   begin
-    if PawnIOResult = 3010 then
+    if PawnIOWasInstalled then
+      WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('PawnIOAlready')
+    else if PawnIOResult = 3010 then
       WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('PawnIORestart')
     else if (PawnIOResult <> -1) and (PawnIOResult <> 0) then
       WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('PawnIOFailed');
