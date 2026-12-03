@@ -1,21 +1,21 @@
 # Installed-app test (task 05): drives the REAL installer and the installed app on this PC.
-#   powershell -ExecutionPolicy Bypass -File tools\test-installed.ps1        (one UAC prompt)
+#   powershell -ExecutionPolicy Bypass -File tools\test-installed.ps1 [-Setup <installer.exe>]   (one UAC prompt; -Setup tests e.g. a release download)
 # Steps: silent install → service running + tray app running → service switched to a synthetic "hot NVMe"
 # scenario (designed to give exactly one alert) → exactly one new notification → dashboard opens →
 # silent uninstall with /DELETEDATA → nothing left behind. Results: artifacts\test-installed.log
-param([switch]$Elevated)
+param([switch]$Elevated, [string]$Setup)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $log = Join-Path $root 'artifacts\test-installed.log'
-$setup = Join-Path $root 'artifacts\installer\PC-Heat-Monitor-Setup.exe'
+$setup = if ($Setup) { (Resolve-Path $Setup).Path } else { Join-Path $root 'artifacts\installer\PC-Heat-Monitor-Setup.exe' }
 
 if (-not $Elevated) {
     if (-not (Test-Path $setup)) { throw 'Build the installer first: tools\build-installer.ps1' }
     if (Get-Process PcHeatMonitor -ErrorAction SilentlyContinue) { Write-Host 'Note: a running PC Heat Monitor will be closed by the test.' }
     Write-Host 'Asking for administrator rights (UAC) to install, test and uninstall...'
     # WaitForExit, not -Wait: -Wait also waits for every program the child starts (the app never exits).
-    $p = Start-Process powershell -Verb RunAs -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated')
+    $p = Start-Process powershell -Verb RunAs -PassThru -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated', '-Setup', "`"$setup`"")
     $p.WaitForExit()
     Get-Content $log
     if ($p.ExitCode -ne 0) { throw "Installed-app test FAILED (exit $($p.ExitCode))" }
@@ -47,6 +47,7 @@ try {
     # the install below repairs/upgrades whatever is there.
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'test-installed\.ps1.*-Elevated' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Get-Process PcHeatMonitor -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    $results.Add("INFO installer: $setup, SHA-256 $((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower())")
     $results.Add("INFO existing install before test: $(Test-Path $app)")
     # Deterministic alerts: no welcome dialog, and don't hold alerts if a fullscreen video/game happens to be in front
     # (game mode would correctly hold a non-critical alert until it closes).
