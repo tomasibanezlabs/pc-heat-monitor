@@ -56,6 +56,8 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
     public string AccessibleName => $"{KindLabel} {Title}: {Temperature}{(StatusWord.Length > 0 ? ", " + StatusWord : "")}";
 
     public double SortTemperature { get; private set; }
+    /// <summary>True when the part reports a temperature now; otherwise its history shows use in %.</summary>
+    public bool HasTemperature { get; private set; }
     public double? Limit { get; private set; }
 
     public void Update(ComponentStatus s, ComponentSnapshot? c)
@@ -87,6 +89,7 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         if (s.Kind == ComponentKind.Gpu && s.Temperature is null && c?.Get(SensorRole.GpuVramTotal) is { } vram && vram < 2048)
             Note = Loc.T("Reason.IntegratedGpu");
         SortTemperature = s.Temperature ?? -1;
+        HasTemperature = s.Temperature is not null;
 
         // RAM has no temperature sensor: show how full it is instead of an empty "—" and "No reading".
         if (s.Kind == ComponentKind.Memory && s.Temperature is null && s.Load is { } load)
@@ -206,6 +209,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     public IReadOnlyList<HistoryPoint> History { get => _history; private set => Set(ref _history, value); }
     public double? HistoryLimit { get => _historyLimit; private set => Set(ref _historyLimit, value); }
     public DateTimeOffset HistoryEnd { get => _historyEnd; private set => Set(ref _historyEnd, value); }
+    private Ui.ChartMetric _historyMetric;
+    public Ui.ChartMetric HistoryMetric { get => _historyMetric; private set => Set(ref _historyMetric, value); }
     public IReadOnlyList<EpisodeRow> Episodes { get => _episodes; private set { if (Set(ref _episodes, value)) Raise(nameof(NoEpisodes)); } }
     public bool NoEpisodes => Episodes.Count == 0;
     public bool Repairing { get => _repairing; private set => Set(ref _repairing, value); }
@@ -273,7 +278,11 @@ public sealed partial class DashboardViewModel : ObservableObject
         NotificationsOff = _alertsEnabled() && Alerts.ToastNotifier.NotificationsBlocked;
 
         Selected ??= Cards.FirstOrDefault(c => c.Limit is not null) ?? Cards.FirstOrDefault();
-        if (Selected is not null) HistoryTitle = Loc.T("History.For", Selected.Title);
+        if (Selected is not null)
+        {
+            HistoryMetric = MetricFor(Selected);
+            HistoryTitle = Loc.T(HistoryMetric == Ui.ChartMetric.Percent ? "History.ForUse" : "History.For", Selected.Title);
+        }
 
         var now = payload.Snapshot.Timestamp;
         // History refresh cadence: every 5 s for the hour view, every minute otherwise.
@@ -292,6 +301,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         && c.Sensors.Any(s => s.Value is not null)
         && (c.Kind != ComponentKind.Memory || c.Get(SensorRole.MemoryLoad) is not null);
 
+    /// <summary>Temperature when the part has one; otherwise use in % (memory, or a CPU without its driver).</summary>
+    internal static Ui.ChartMetric MetricFor(ComponentCardViewModel card) =>
+        card.HasTemperature ? Ui.ChartMetric.Temperature : Ui.ChartMetric.Percent;
+
     private async Task LoadHistoryAsync()
     {
         var card = Selected;
@@ -301,6 +314,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         {
             var r = await _connection.GetHistoryAsync(card.Id, Range);
             if (card != Selected) return;
+            HistoryMetric = MetricFor(card);
             History = r.History ?? [];
             HistoryLimit = card.Limit;
             HistoryEnd = _connection.Latest?.Snapshot.Timestamp ?? DateTimeOffset.UtcNow;

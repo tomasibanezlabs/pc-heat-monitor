@@ -6,8 +6,38 @@ using PcHeatMonitor.Core.History;
 
 namespace PcHeatMonitor.App.Ui;
 
+/// <summary>What a history chart plots: temperature (°C/°F, with the part's limit) or use in % (parts without a
+/// temperature sensor, e.g. memory, or a CPU before its driver is installed).</summary>
+public enum ChartMetric { Temperature, Percent }
+
+/// <summary>The chart's numbers, kept apart from drawing so they can be tested.</summary>
+public static class ChartScale
+{
+    /// <summary>The points in the chart's unit: display temperature (°C or °F), or load % in Min/Avg/Max.</summary>
+    public static List<HistoryPoint> Series(IEnumerable<HistoryPoint>? points, ChartMetric metric) => (points ?? []).Select(p =>
+        metric == ChartMetric.Percent
+            ? p with { Min = p.Load, Avg = p.Load, Max = p.Load }
+            : p with { Min = Conv(p.Min), Avg = Conv(p.Avg), Max = Conv(p.Max) }).ToList();
+
+    private static double? Conv(double? v) => v is { } x ? Format.ToDisplay(x) : null;
+
+    /// <summary>Y range and grid step. Percent is always 0–100; temperature fits data and limit, rounded to 10.</summary>
+    public static (double Lo, double Hi, double Step) Axis(IReadOnlyCollection<double> values, ChartMetric metric)
+    {
+        if (metric == ChartMetric.Percent) return (0, 100, 25);
+        var lo = values.Count > 0 ? Math.Floor((values.Min() - 3) / 10) * 10 : 20;
+        var hi = values.Count > 0 ? Math.Ceiling((values.Max() + 3) / 10) * 10 : 100;
+        if (hi - lo < 20) hi = lo + 20;
+        return (lo, hi, (hi - lo) > 60 ? 20 : 10);
+    }
+
+    /// <summary>A y-axis label in the chart's unit.</summary>
+    public static string AxisLabel(double v, ChartMetric metric, IFormatProvider culture) =>
+        v.ToString("0", culture) + (metric == ChartMetric.Percent ? "%" : "°");
+}
+
 /// <summary>
-/// Temperature history: average line, min–max band, dashed limit line, time axis. Drawn directly with WPF
+/// History chart (temperature or use %): average line, min–max band, dashed limit line, time axis. Drawn directly with WPF
 /// (no charting dependency: ScottPlot's WPF view needed SkiaSharp's .NET Framework-only package).
 /// Gaps in the data (service stopped, PC asleep) are left as gaps.
 /// </summary>
@@ -19,11 +49,14 @@ public sealed class HistoryChart : FrameworkElement
         typeof(double?), typeof(HistoryChart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty RangeProperty = DependencyProperty.Register(nameof(Range),
         typeof(HistoryRange), typeof(HistoryChart), new FrameworkPropertyMetadata(HistoryRange.Hour, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty MetricProperty = DependencyProperty.Register(nameof(Metric),
+        typeof(ChartMetric), typeof(HistoryChart), new FrameworkPropertyMetadata(ChartMetric.Temperature, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty EndProperty = DependencyProperty.Register(nameof(End),
         typeof(DateTimeOffset), typeof(HistoryChart), new FrameworkPropertyMetadata(DateTimeOffset.MinValue, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<HistoryPoint>? Points { get => (IReadOnlyList<HistoryPoint>?)GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
     public double? Limit { get => (double?)GetValue(LimitProperty); set => SetValue(LimitProperty, value); }
+    public ChartMetric Metric { get => (ChartMetric)GetValue(MetricProperty); set => SetValue(MetricProperty, value); }
     public HistoryRange Range { get => (HistoryRange)GetValue(RangeProperty); set => SetValue(RangeProperty, value); }
     /// <summary>Right edge of the time axis (the service's "now").</summary>
     public DateTimeOffset End { get => (DateTimeOffset)GetValue(EndProperty); set => SetValue(EndProperty, value); }
@@ -43,29 +76,25 @@ public sealed class HistoryChart : FrameworkElement
         var plot = new Rect(PadLeft, PadTop, w - PadLeft - PadRight, h - PadTop - PadBottom);
         var span = Range switch { HistoryRange.Hour => TimeSpan.FromHours(1), HistoryRange.Day => TimeSpan.FromDays(1), _ => TimeSpan.FromDays(7) };
         var step = Range switch { HistoryRange.Hour => 1, HistoryRange.Day => 60, _ => 600 };
-        // Plot in the display unit (°C or °F) so the grid lands on round numbers.
-        double? Conv(double? v) => v is { } x ? Format.ToDisplay(x) : null;
-        var pts = (Points ?? []).Select(p => p with { Min = Conv(p.Min), Avg = Conv(p.Avg), Max = Conv(p.Max) }).ToList();
-        var limitDisplay = Conv(Limit);
+        // Plot in the display unit (°C/°F, or %) so the grid lands on round numbers. Only temperature has a limit.
+        var metric = Metric;
+        var pts = ChartScale.Series(Points, metric);
+        var limitDisplay = metric == ChartMetric.Temperature && Limit is { } l ? Format.ToDisplay(l) : (double?)null;
         var end = End != DateTimeOffset.MinValue ? End : pts.Count > 0 ? pts[^1].Time : DateTimeOffset.UtcNow;
         var start = end - span;
 
-        // Y range: data and limit, padded, rounded to 10 °C.
         var values = pts.SelectMany(p => new[] { p.Min, p.Max, p.Avg }).Where(v => v is not null).Select(v => v!.Value).ToList();
         if (limitDisplay is { } lim) values.Add(lim);
-        var lo = values.Count > 0 ? Math.Floor((values.Min() - 3) / 10) * 10 : 20;
-        var hi = values.Count > 0 ? Math.Ceiling((values.Max() + 3) / 10) * 10 : 100;
-        if (hi - lo < 20) hi = lo + 20;
+        var (lo, hi, yStep) = ChartScale.Axis(values, metric);
         double Y(double v) => plot.Bottom - (v - lo) / (hi - lo) * plot.Height;
         double X(DateTimeOffset t) => plot.Left + (t - start).TotalSeconds / span.TotalSeconds * plot.Width;
 
         var gridPen = new Pen(grid, 1); gridPen.Freeze();
-        var yStep = (hi - lo) > 60 ? 20 : 10;
         for (var v = lo; v <= hi + 0.1; v += yStep)
         {
             var y = Math.Round(Y(v)) + 0.5;
             dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-            var ft = Label($"{v.ToString("0", culture)}°", muted);
+            var ft = Label(ChartScale.AxisLabel(v, metric, culture), muted);
             dc.DrawText(ft, new Point(plot.Left - ft.Width - 6, y - ft.Height / 2));
         }
         for (var i = 0; i <= 4; i++)
@@ -115,7 +144,7 @@ public sealed class HistoryChart : FrameworkElement
             if (seg.Count == 1) dc.DrawEllipse(accent, null, new Point(X(seg[0].Time), Y(seg[0].Avg!.Value)), 2.5, 2.5);
         }
 
-        if (Limit is { } limit && limitDisplay is { } limitY)
+        if (metric == ChartMetric.Temperature && Limit is { } limit && limitDisplay is { } limitY)
         {
             var limitPen = new Pen(critical, 1.5) { DashStyle = new DashStyle([4, 3], 0) }; limitPen.Freeze();
             var y = Y(limitY);
@@ -125,7 +154,7 @@ public sealed class HistoryChart : FrameworkElement
         }
         dc.Pop();
 
-        if (pts.Count == 0)
+        if (segments.Count == 0)
         {
             var ft = Label(Loc.T("History.Empty"), muted, 13);
             dc.DrawText(ft, new Point(plot.Left + (plot.Width - ft.Width) / 2, plot.Top + (plot.Height - ft.Height) / 2));

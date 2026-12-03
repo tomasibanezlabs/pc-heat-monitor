@@ -57,6 +57,7 @@
   "History.Empty": "Todavía no hay historial. Se va llenando mientras corre el servicio de sensores.",
   "History.Limit": "límite {0}",
   "History.For": "Historial: {0}",
+  "History.ForUse": "Historial: {0} (uso %)",
   "Episodes.Title": "Episodios de calor (últimos 7 días)",
   "Episodes.Empty": "Sin episodios de calor. Todo fresco.",
   "Episodes.Item": "{0}  ·  {1} – {2}  ·  pico {3}",

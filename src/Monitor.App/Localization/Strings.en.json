@@ -57,6 +57,7 @@
   "History.Empty": "No history yet. It fills in while the sensor service runs.",
   "History.Limit": "limit {0}",
   "History.For": "History: {0}",
+  "History.ForUse": "History: {0} (use %)",
   "Episodes.Title": "Hot episodes (last 7 days)",
   "Episodes.Empty": "No hot episodes. Nice and cool.",
   "Episodes.Item": "{0}  ·  {1} – {2}  ·  peak {3}",

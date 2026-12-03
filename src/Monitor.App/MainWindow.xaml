@@ -341,7 +341,7 @@
                                 </StackPanel>
                                 <TextBlock Text="{Binding HistoryTitle}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
-                            <ui:HistoryChart Height="220" Margin="0,12,0,0" Points="{Binding History}" Limit="{Binding HistoryLimit}"
+                            <ui:HistoryChart Height="220" Margin="0,12,0,0" Points="{Binding History}" Limit="{Binding HistoryLimit}" Metric="{Binding HistoryMetric}"
                                              Range="{Binding Range}" End="{Binding HistoryEnd}" />
                         </StackPanel>
                     </Border>
