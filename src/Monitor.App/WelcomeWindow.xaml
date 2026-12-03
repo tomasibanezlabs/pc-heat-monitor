@@ -1,0 +1,41 @@
+<Window x:Class="PcHeatMonitor.App.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PcHeatMonitor.App.Localization"
+        Title="{l:Tr Welcome.Title}" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource AppWindow}">
+    <StackPanel Margin="28,24">
+        <TextBlock Text="{l:Tr Welcome.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{l:Tr Welcome.What}" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="15" />
+
+        <StackPanel Margin="0,18,0,0">
+            <DockPanel Margin="0,0,0,10">
+                <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource Fine}" Margin="0,1,12,0" />
+                <TextBlock Text="{l:Tr Welcome.ReadOnly}" TextWrapping="Wrap" />
+            </DockPanel>
+            <DockPanel Margin="0,0,0,10">
+                <TextBlock DockPanel.Dock="Left" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource Fine}" Margin="0,1,12,0" />
+                <TextBlock Text="{l:Tr Welcome.Private}" TextWrapping="Wrap" />
+            </DockPanel>
+            <DockPanel Margin="0,0,0,10">
+                <TextBlock DockPanel.Dock="Left" Text="&#xE9F5;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource Accent}" Margin="0,1,12,0" />
+                <TextBlock Text="{l:Tr Welcome.Service}" TextWrapping="Wrap" />
+            </DockPanel>
+            <DockPanel Margin="0,0,0,4">
+                <TextBlock DockPanel.Dock="Left" Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource Warm}" Margin="0,1,12,0" />
+                <StackPanel>
+                    <TextBlock Text="{l:Tr Welcome.PawnIO}" TextWrapping="Wrap" />
+                    <Button Content="{l:Tr Welcome.PawnIO.Link}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,4,0,0" Click="PawnIO_Click" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+
+        <Border Margin="0,16,0,0" Padding="12,10" CornerRadius="8" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+            <TextBlock Text="{l:Tr Welcome.Tray}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Muted}" />
+        </Border>
+
+        <Button Content="{l:Tr Welcome.Start}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,22,0,0"
+                IsDefault="True" IsCancel="True" Click="Start_Click" />
+    </StackPanel>
+</Window>

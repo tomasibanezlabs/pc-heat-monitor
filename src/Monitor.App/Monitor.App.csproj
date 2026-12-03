@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tray app + dashboard. Runs as the normal user, never elevated. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PcHeatMonitor.App</RootNamespace>
+    <AssemblyName>PcHeatMonitor</AssemblyName>
+    <!-- File description = the name Windows shows for our notifications (from the single source in Directory.Build.props). -->
+    <AssemblyTitle>$(Product)</AssemblyTitle>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Windows 10 1809+: needed by the toast notification APIs (unpackaged apps). -->
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WithCulture=false: otherwise MSBuild reads ".en"/".es" as cultures and moves the files into satellite assemblies. -->
+    <EmbeddedResource Include="Localization\Strings.*.json" LogicalName="%(Filename)%(Extension)" WithCulture="false" />
+    <!-- The licence list shown in About is the one this build ships with. -->
+    <EmbeddedResource Include="..\..\THIRD_PARTY.md" LogicalName="THIRD_PARTY.md" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" />
+    <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Monitor.Core.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Monitor.Core\Monitor.Core.csproj" />
+    <ProjectReference Include="..\Monitor.Ipc\Monitor.Ipc.csproj" />
+  </ItemGroup>
+</Project>

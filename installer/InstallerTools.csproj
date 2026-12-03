@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Not shipped: restoring this project downloads the pinned Inno Setup compiler (ISCC.exe) as a NuGet package,
+    so building the installer needs nothing installed on the machine (same rule as the rest of the build:
+    no downloads beyond package restore). Used by tools/build-installer.ps1.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tools.InnoSetup" GeneratePathProperty="true" />
+  </ItemGroup>
+  <Target Name="PrintIscc">
+    <Message Importance="high" Text="ISCC=$(PkgTools_InnoSetup)\tools\ISCC.exe" />
+  </Target>
+</Project>

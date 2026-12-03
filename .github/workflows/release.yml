@@ -1,0 +1,110 @@
+name: Release
+
+# On a version tag: check the tag matches the version, test, build the installer, compute checksums and attach
+# everything to a DRAFT release. A person reviews and publishes the draft; nothing is published automatically.
+#   v0.1.0        → draft release for version 0.1.0 (Directory.Build.props must say 0.1.0)
+#   v0.1.0-ci.1   → same, marked pre-release (used to try the workflow; delete the draft and tag afterwards)
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # create the draft release and upload its files
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Actions pinned to commit SHAs (checked 2026-11-25).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Check the tag matches the version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = ($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if ($env:TAG -notmatch "^v$([regex]::Escape($version))(-[0-9A-Za-z.]+)?$") {
+            throw "Tag $env:TAG doesn't match version $version in Directory.Build.props"
+          }
+          $pre = if ($env:TAG -match '-') { 'true' } else { 'false' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$pre" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $version, pre-release: $pre"
+
+      # The only network use in the build is NuGet package restore (no fonts, binaries or scripts fetched).
+      - name: Restore
+        run: dotnet restore PcHeatMonitor.slnx
+
+      - name: Build (Release)
+        run: dotnet build PcHeatMonitor.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution PcHeatMonitor.slnx -c Release --no-build
+
+      - name: Check UI strings
+        shell: pwsh
+        run: ./tools/check-strings.ps1
+
+      - name: Nothing-personal scan
+        shell: pwsh
+        run: ./tools/scan-private.ps1
+
+      - name: Build the installer
+        shell: pwsh
+        run: ./tools/build-installer.ps1
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Set-Location artifacts/installer
+          $files = Get-ChildItem -Filter 'PC-Heat-Monitor-Setup*.exe' | Sort-Object Name
+          $files | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } |
+            Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Create the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          $sums = (Get-Content artifacts/installer/SHA256SUMS.txt -Raw).TrimEnd()
+          $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          @"
+          ## PC Heat Monitor $env:VERSION
+
+          **Download:** ``PC-Heat-Monitor-Setup.exe`` below (Windows 10 1809+ / 11, 64-bit).
+          For CPU temperatures, also install the free PawnIO driver from https://pawnio.eu.
+
+          ### SHA-256
+          ``````
+          $sums
+          ``````
+          Check it with ``Get-FileHash .\PC-Heat-Monitor-Setup.exe`` (see docs/VERIFY.md).
+          Built from $env:GITHUB_SHA by $run.
+          "@ | Set-Content -Encoding utf8 release-notes.md
+          $ghArgs = @('release', 'create', $env:TAG, '--draft', '--verify-tag', '--title', "PC Heat Monitor $env:VERSION", '--notes-file', 'release-notes.md',
+                    'artifacts/installer/PC-Heat-Monitor-Setup.exe', "artifacts/installer/PC-Heat-Monitor-Setup-$env:VERSION.exe", 'artifacts/installer/SHA256SUMS.txt')
+          if ($env:PRERELEASE -eq 'true') { $ghArgs += '--prerelease' }
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }

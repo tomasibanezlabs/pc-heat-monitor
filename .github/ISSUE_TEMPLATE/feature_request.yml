@@ -1,0 +1,15 @@
+name: Idea or tip suggestion
+description: A feature, or a tip the app should give (with the evidence it should be based on).
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it help you with?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a tip, say what should be measured and where the threshold comes from (a datasheet, a manufacturer page…).

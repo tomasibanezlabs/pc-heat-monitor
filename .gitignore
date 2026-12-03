@@ -1,0 +1,37 @@
+# Build outputs
+bin/
+obj/
+out/
+artifacts/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+TestResults/
+
+# Private / internal docs (sensor dumps from real machines, notes)
+docs/internal/
+
+# Recordings with raw data (only anonymised replays under tests/replays/ are committed)
+recordings/
+*.raw.jsonl
+
+# User data (the app writes to %LOCALAPPDATA%, but never commit a copy)
+*.db
+*.db-shm
+*.db-wal
+settings.json
+
+# Installer output
+installer/Output/
+
+# Private planning docs and progress log: kept locally, never published (task 06: fresh public history).
+/PROMPT.md
+/README-FIRST.md
+/PROGRESS.md
+/PROGRESS-TEMPLATE.md
+/CONTEXT.md
+/instructions/
+/docs/screenshots/0*/
+/.claude/

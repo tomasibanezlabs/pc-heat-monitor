@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Monitor.App/Monitor.App.csproj" />
+    <Project Path="src/Monitor.Core/Monitor.Core.csproj" />
+    <Project Path="src/Monitor.Ipc/Monitor.Ipc.csproj" />
+    <Project Path="src/Monitor.Sensors/Monitor.Sensors.csproj" />
+    <Project Path="src/Monitor.Service/Monitor.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Monitor.Core.Tests/Monitor.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SensorSpike/SensorSpike.csproj" />
+  </Folder>
+</Solution>

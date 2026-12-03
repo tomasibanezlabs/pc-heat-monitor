@@ -1,0 +1,222 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using PcHeatMonitor.App.Localization;
+using PcHeatMonitor.App.Services;
+using PcHeatMonitor.App.Tray;
+using PcHeatMonitor.Core;
+
+namespace PcHeatMonitor.App;
+
+/// <summary>
+/// Tray app. One instance per user: a second launch just opens the dashboard of the running one.
+/// Arguments: --tray (start hidden, used at login), --lang en|es (override, used by screenshots).
+/// </summary>
+public partial class App : Application
+{
+    private const string MutexName = @"Local\PcHeatMonitor.App";
+    private const string ShowEventName = @"Local\PcHeatMonitor.App.Show";
+
+    private Mutex? _mutex;
+    private EventWaitHandle? _showEvent;
+    private MonitorConnection? _connection;
+    private TrayController? _tray;
+    private MainWindow? _dashboard;
+
+    internal AppSettings Settings { get; private set; } = new();
+    internal MonitorConnection Connection => _connection!;
+    internal Alerts.AlertCoordinator AlertCenter { get; private set; } = null!;
+    internal Tips.TipsCoordinator TipsCenter { get; private set; } = null!;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // Called by the uninstaller: remove our notification registration and start-with-Windows entry, then exit.
+        if (e.Args.Contains("--uninstall-cleanup"))
+        {
+            try { Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.Uninstall(); } catch (Exception ex) { Log.Warn($"Toast cleanup: {ex.Message}"); }
+            StartupRegistration.Remove();
+            Shutdown();
+            return;
+        }
+
+        _mutex = new Mutex(true, MutexName, out var first);
+        if (!first)
+        {
+            // Already running: ask it to show the dashboard, then leave.
+            try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch (WaitHandleCannotBeOpenedException) { }
+            Shutdown();
+            return;
+        }
+
+        base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        DispatcherUnhandledException += (_, ex) => { Log.Warn($"Unhandled: {ex.Exception}"); ex.Handled = true; };
+
+        Settings = AppSettings.Load();
+        var i = Array.IndexOf(e.Args, "--lang");
+        Loc.Instance.SetLanguage(i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : Settings.Language);
+        Ui.Format.Fahrenheit = Settings.Fahrenheit || e.Args.Contains("--fahrenheit");
+        StartupRegistration.Apply(Settings.StartWithWindows);
+        Log.Info($"{AppInfo.Name} {AppInfo.Version} started ({Environment.ProcessPath})");
+
+        _connection = new MonitorConnection();
+        var toasts = new Alerts.ToastNotifier();
+        AlertCenter = new Alerts.AlertCoordinator(_connection, Settings, new Alerts.AlertHistory(), toasts);
+        TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory());
+        // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.
+        AlertCenter.Suspended = e.Args.Any(a => a is "--dev-screenshot" or "--dev-tray-preview" or "--dev-toast-preview");
+        Alerts.ToastNotifier.AssumeNotificationsOn = e.Args.Contains("--dev-notifications-on");
+        toasts.ShowRequested += (_, component) => ShowDashboard(component);
+        _tray = new TrayController(_connection, Settings);
+        _tray.OpenRequested += ShowDashboard;
+        _tray.SettingsRequested += () => ShowDialog(new SettingsWindow());
+        _tray.AboutRequested += () => ShowDialog(new AboutWindow());
+        _tray.QuitRequested += Quit;
+        _connection.Start();
+
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        var listener = new Thread(() =>
+        {
+            while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(() => ShowDashboard(null));
+        }) { IsBackground = true, Name = "ShowListener" };
+        listener.Start();
+
+        // Development: render the tray icon + tooltip to a PNG after a few seconds of data, then quit.
+        var preview = Array.IndexOf(e.Args, "--dev-tray-preview");
+        if (preview >= 0 && preview + 1 < e.Args.Length)
+        {
+            var path = e.Args[preview + 1];
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                try { _tray.RenderPreview(path); }
+                catch (Exception ex) { Log.Warn($"Tray preview failed: {ex}"); }
+                finally { Quit(); }
+            };
+            timer.Start();
+            return;
+        }
+
+        // Development: render a toast preview (--dev-toast-preview file.png) or send a real sample toast and
+        // report whether Windows delivered it (--dev-send-test-toast), then quit.
+        var toastPreview = Array.IndexOf(e.Args, "--dev-toast-preview");
+        if (toastPreview >= 0 && toastPreview + 1 < e.Args.Length)
+        {
+            try { Alerts.DevToasts.RenderPreview(Alerts.DevToasts.Sample(), e.Args[toastPreview + 1]); }
+            catch (Exception ex) { Log.Warn($"Toast preview failed: {ex}"); }
+            Quit();
+            return;
+        }
+        if (e.Args.Contains("--dev-send-test-toast"))
+        {
+            var before = Alerts.DevToasts.DeliveredCount();
+            var sample = Alerts.DevToasts.Sample();
+            AlertCenter.History.Add(sample);
+            toasts.Show(sample, Settings.Alerts.Sound);
+            var check = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            check.Tick += (_, _) =>
+            {
+                check.Stop();
+                Log.Info($"Test toast: notification centre had {before}, now {Alerts.DevToasts.DeliveredCount()}");
+                Quit();
+            };
+            check.Start();
+            return;
+        }
+
+        // Development: render the dashboard off-screen (never activated, never reading the screen) to a PNG, then quit.
+        var shot = Array.IndexOf(e.Args, "--dev-screenshot");
+        if (shot >= 0 && shot + 1 < e.Args.Length)
+        {
+            var path = e.Args[shot + 1];
+            // --dev-window settings|about renders that window instead of the dashboard.
+            var which = Array.IndexOf(e.Args, "--dev-window") is var wi and >= 0 && wi + 1 < e.Args.Length ? e.Args[wi + 1] : "dashboard";
+            Window target = which switch
+            {
+                "settings" => new SettingsWindow(),
+                "about" => new AboutWindow(),
+                "welcome" => new WelcomeWindow(),
+                _ => _dashboard = new MainWindow(_connection, AlertCenter.History, TipsCenter) { Height = 1500 },
+            };
+            target.ShowActivated = false;
+            target.ShowInTaskbar = false;
+            target.WindowStartupLocation = WindowStartupLocation.Manual;
+            target.Left = -20000;
+            target.Top = 0;
+            target.Show();
+            // --dev-wait N: give the tips engine N seconds of samples before rendering (it needs ~1 min of data).
+            var waitAt = Array.IndexOf(e.Args, "--dev-wait");
+            var wait = waitAt >= 0 && waitAt + 1 < e.Args.Length && int.TryParse(e.Args[waitAt + 1], out var w) ? w : 6;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(wait) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                if (e.Args.Contains("--dev-scroll-end") && target is MainWindow mw) mw.ScrollToEnd();
+                if (e.Args.Contains("--dev-scroll-tips") && target is MainWindow mt) mt.ScrollToTips();
+                try { Ui.WindowRenderer.SavePng(target, path); }
+                catch (Exception ex) { Log.Warn($"Screenshot failed: {ex}"); }
+                finally { Quit(); }
+            };
+            timer.Start();
+            return;
+        }
+
+        // Started by Windows because a toast was clicked: the activation handler opens what's needed.
+        if (!e.Args.Contains("--tray") && !Alerts.ToastNotifier.StartedFromToast) ShowDashboard();
+        else MemoryTrim.Soon(Dispatcher);   // tray only: give start-up memory back
+    }
+
+    /// <summary>Opens the dashboard; with a component id (from a toast's "Show me"), selects that part.</summary>
+    public void ShowDashboard() => ShowDashboard(null);
+
+    public void ShowDashboard(string? componentId)
+    {
+        if (!Settings.WelcomeSeen)
+        {
+            Settings.WelcomeSeen = true;
+            Settings.Save();
+            new WelcomeWindow().ShowDialog();
+        }
+        if (_dashboard is null)
+        {
+            _dashboard = new MainWindow(_connection!, AlertCenter.History, TipsCenter);
+            _dashboard.Closed += (_, _) =>
+            {
+                _dashboard = null;
+                MemoryTrim.Soon(Dispatcher);
+            };
+        }
+        _dashboard.Show();
+        if (_dashboard.WindowState == WindowState.Minimized) _dashboard.WindowState = WindowState.Normal;
+        _dashboard.Activate();
+        if (!string.IsNullOrEmpty(componentId)) _dashboard.Select(componentId);
+    }
+
+    private void ShowDialog(Window w)
+    {
+        if (_dashboard is { IsVisible: true }) w.Owner = _dashboard;
+        w.ShowDialog();
+    }
+
+    public static void OpenLogsFolder()
+    {
+        Directory.CreateDirectory(Log.Folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Log.Folder}\"") { UseShellExecute = true });
+    }
+
+    private void Quit()
+    {
+        Log.Info("Quit from tray");
+        _tray?.Dispose();
+        _connection?.Dispose();
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _mutex?.Dispose();
+        base.OnExit(e);
+    }
+}

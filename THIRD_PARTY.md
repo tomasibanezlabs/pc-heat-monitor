@@ -1,0 +1,37 @@
+# Third-party components
+
+PC Heat Monitor's own code is MIT-licensed (see `LICENSE`). It uses these components, unmodified.
+Versions are pinned in `Directory.Packages.props` (direct) or resolved from them (transitive), listed from
+`dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25.
+
+## Shipped in the installer
+
+| Component | Version | Licence | Used for | Source |
+|---|---|---|---|---|
+| .NET runtime and Windows Desktop runtime (WPF), self-contained | 10.0.15 | MIT | Runs both programs; no separate .NET install needed | https://github.com/dotnet/dotnet |
+| LibreHardwareMonitorLib | 0.9.6 | MPL-2.0 | Reading sensors (sensor service only) | https://github.com/LibreHardwareMonitor/LibreHardwareMonitor |
+| BlackSharp.Core (via LibreHardwareMonitorLib) | 1.0.7 | MPL-2.0 | Helpers for the storage and RAM toolkits | https://github.com/Blacktempel/BlackSharp |
+| DiskInfoToolkit (via LibreHardwareMonitorLib) | 1.1.2 | MPL-2.0 | Drive temperatures (SMART / NVMe) | https://github.com/Blacktempel/DiskInfoToolkit |
+| RAMSPDToolkit-NDD (via LibreHardwareMonitorLib) | 1.4.2 | MPL-2.0 | Memory module sensors | https://github.com/Blacktempel/RAMSPDToolkit |
+| HidSharp (via LibreHardwareMonitorLib) | 2.6.4 | Apache-2.0 | USB controllers (fan hubs, AIO coolers) | https://software.seekye.com/hidsharp |
+| Mono.Posix.NETStandard (via LibreHardwareMonitorLib) | 1.0.0 | MIT | Not used on Windows (referenced by the library) | https://github.com/mono/mono |
+| H.NotifyIcon.Wpf, H.NotifyIcon, H.GeneratedIcons.System.Drawing | 2.4.1 | MIT | Tray icon | https://github.com/HavenDV/H.NotifyIcon |
+| Microsoft.Toolkit.Uwp.Notifications | 7.1.3 | MIT | Windows notifications | https://github.com/CommunityToolkit/WindowsCommunityToolkit |
+| Microsoft.Data.Sqlite, Microsoft.Data.Sqlite.Core | 10.0.15 | MIT | History storage | https://github.com/dotnet/dotnet |
+| SQLitePCLRaw (bundle_e_sqlite3, core, lib.e_sqlite3, provider.e_sqlite3) | 2.1.13 | Apache-2.0 (SQLite itself: public domain) | Native SQLite | https://github.com/ericsink/SQLitePCL.raw |
+| Microsoft.Extensions.Hosting.WindowsServices and the Microsoft.Extensions.* packages it brings (Hosting, Configuration, DependencyInjection, Logging, Options, FileProviders, Diagnostics, Primitives) | 10.0.15 | MIT | Running the sensor service | https://github.com/dotnet/dotnet |
+| System.Diagnostics.PerformanceCounter | 10.0.15 | MIT | GPU use per program (sensor service) | https://github.com/dotnet/dotnet |
+| System.Management | 10.0.15 | MIT | Hardware information (WMI) | https://github.com/dotnet/dotnet |
+| System.CodeDom, System.Configuration.ConfigurationManager, System.Diagnostics.EventLog, System.IO.Ports (+ runtime.native packages), System.Security.Cryptography.ProtectedData, System.ServiceProcess.ServiceController | 10.0.15 (System.IO.Ports 10.0.3) | MIT | Dependencies of the above | https://github.com/dotnet/dotnet |
+| System.IO.FileSystem.AccessControl | 5.0.0 | MIT | Dependency of LibreHardwareMonitorLib | https://github.com/dotnet/runtime |
+
+## Not shipped
+
+| Component | Version | Licence | Used for | Source |
+|---|---|---|---|---|
+| PawnIO (kernel driver, **installed separately by the user**) | current release | GPL-2.0 (driver) / LGPL-2.1 (modules) | Low-level CPU sensor access used by LibreHardwareMonitorLib | https://pawnio.eu |
+| Inno Setup (via Tools.InnoSetup 7.1.0, build time only) | 7.1.0 | Inno Setup License | Building the installer | https://jrsoftware.org/isinfo.php |
+| xunit.v3 (tests only) | 4.0.3 | Apache-2.0 | Unit tests | https://github.com/xunit/xunit |
+
+History graphs are drawn with plain WPF (no charting library). The fonts are the ones Windows already has
+(Segoe UI); the website uses the visitor's system fonts, so no font files are bundled.

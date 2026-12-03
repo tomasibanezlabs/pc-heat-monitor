@@ -1,0 +1,48 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+
+namespace PcHeatMonitor.App.Ui;
+
+/// <summary>Visible when the bound enum's name equals the parameter (or one of "A|B").</summary>
+public sealed class EnumVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        parameter is string p && value is not null && p.Split('|').Contains(value.ToString()) ? Visibility.Visible : Visibility.Collapsed;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+/// <summary>Two-way: RadioButton.IsChecked ⇄ enum value named by the parameter.</summary>
+public sealed class EnumBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value?.ToString() == parameter as string;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is true && parameter is string p ? Enum.Parse(targetType, p) : Binding.DoNothing;
+}
+
+/// <summary>width = fraction (0–1) × available width; for score bars.</summary>
+public sealed class FractionConverter : IMultiValueConverter
+{
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [double f, double w] && w > 0 ? Math.Max(0, Math.Min(1, f)) * w : 0.0;
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+public sealed class InverseBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;
+}
+
+/// <summary>Collapsed for null/empty strings (and false), visible otherwise.</summary>
+public sealed class NotEmptyVisibilityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        string s => string.IsNullOrWhiteSpace(s) ? Visibility.Collapsed : Visibility.Visible,
+        bool b => b ? Visibility.Visible : Visibility.Collapsed,
+        null => Visibility.Collapsed,
+        _ => Visibility.Visible,
+    };
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}

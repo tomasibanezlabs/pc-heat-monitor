@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      # Actions pinned to commit SHAs (checked 2026-11-25).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The only network use in the build is NuGet package restore (no fonts, binaries or scripts fetched).
+      - name: Restore
+        run: dotnet restore PcHeatMonitor.slnx
+
+      - name: Build (Release)
+        run: dotnet build PcHeatMonitor.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution PcHeatMonitor.slnx -c Release --no-build
+
+      - name: Check UI strings (no hard-coded text, ES/EN in sync)
+        shell: pwsh
+        run: ./tools/check-strings.ps1
