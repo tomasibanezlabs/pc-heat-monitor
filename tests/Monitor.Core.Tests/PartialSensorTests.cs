@@ -79,3 +79,34 @@ public class PartialSensorTests
         finally { Loc.Instance.SetLanguage(before); }
     }
 }
+
+/// <summary>Task 07, bug 8: the tray tooltip must not look "all fine" while the CPU can't be read.</summary>
+[Collection("Localization")]
+public class TrayMissingTests
+{
+    [Fact]
+    public void Tray_tooltip_names_the_part_without_a_reading()
+    {
+        var before = Loc.Instance.Language;
+        try
+        {
+            Loc.Instance.SetLanguage("en");
+            var t0 = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+            var cpu = new ComponentSnapshot("/cpu/0", "Ryzen", ComponentKind.Cpu,
+            [
+                new SensorReading("/cpu/0/temperature/0", "Core (Tctl/Tdie)", SensorKind.Temperature, null, SensorRole.CpuPackageTemp),
+                new SensorReading("/cpu/0/load/0", "CPU Total", SensorKind.Load, 8, SensorRole.CpuTotalLoad),
+            ]);
+            var disk = new ComponentSnapshot("/nvme/0", "NVMe", ComponentKind.Storage,
+                [new SensorReading("/nvme/0/temperature/0", "Temperature", SensorKind.Temperature, 38, SensorRole.StorageTemp)]);
+            PcHeatMonitor.Ipc.SnapshotPayload Payload(params ComponentSnapshot[] parts)
+            {
+                var snap = new Snapshot(t0, parts);
+                return new(snap, new StatusEvaluator().Evaluate(snap), [], new PcHeatMonitor.Ipc.ServiceInfo("x", "test", t0, true, []), []);
+            }
+            Assert.Equal("CPU · No reading", PcHeatMonitor.App.Tray.TrayController.TrayMissingLine(Payload(cpu, disk)));
+            Assert.Null(PcHeatMonitor.App.Tray.TrayController.TrayMissingLine(Payload(disk)));
+        }
+        finally { Loc.Instance.SetLanguage(before); }
+    }
+}

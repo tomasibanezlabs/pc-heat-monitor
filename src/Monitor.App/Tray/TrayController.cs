@@ -100,6 +100,8 @@ public sealed class TrayController : IDisposable
                         .OrderByDescending(s => s.Status).ThenByDescending(s => s.Temperature).Take(3);
                     lines.AddRange(top.Select(s => $"{Format.KindWord(s.Kind)} {Format.Temp(s.Temperature)} · {Format.StatusWord(s.Status)}"));
                 }
+                // Same honesty as the dashboard headline: say which key part can't be read (e.g. CPU without PawnIO).
+                if (TrayMissingLine(_connection.Latest!) is { } missing) lines.Add(missing);
                 break;
             case ConnectionState.Connecting:
                 UpdateIcon("…", HeatStatus.Unknown);
@@ -114,6 +116,15 @@ public sealed class TrayController : IDisposable
             lines.Add(Loc.T("Tray.Paused", Format.Time(until)));
         var text = string.Join("\n", lines);
         _icon.ToolTipText = text.Length > 127 ? text[..127] : text;   // Windows tooltip limit
+    }
+
+    /// <summary>"CPU · No reading" when a key part shown on the dashboard has no temperature; null otherwise.</summary>
+    internal static string? TrayMissingLine(PcHeatMonitor.Ipc.SnapshotPayload payload)
+    {
+        var byId = payload.Snapshot.Components.ToDictionary(c => c.Id);
+        var shown = payload.Statuses.Where(s => ViewModels.DashboardViewModel.ShowAsCard(byId.GetValueOrDefault(s.ComponentId)));
+        var missing = ViewModels.DashboardViewModel.MissingTemperatures(shown, id => byId.GetValueOrDefault(id));
+        return missing.Count == 0 ? null : $"{ViewModels.DashboardViewModel.MissingList(missing)} · {Format.StatusWord(HeatStatus.Unknown)}";
     }
 
     private System.Drawing.Icon? _currentIcon;
