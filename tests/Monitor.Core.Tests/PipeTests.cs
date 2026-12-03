@@ -12,22 +12,26 @@ using PcHeatMonitor.Ipc;
 namespace PcHeatMonitor.Tests;
 
 /// <summary>Integration: real named pipe server + client in this process, synthetic data.</summary>
-public sealed class PipeTests : IAsyncDisposable
+public sealed class PipeTests : IAsyncLifetime
 {
     private readonly string _name = $"PcHeatMonitor.Test.{Guid.NewGuid():N}";
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _server;
+    private readonly PipeServer _pipe;
     private readonly SyntheticProvider _provider = new(SyntheticScenario.ThrottlingGpu);
     private readonly StatusEvaluator _evaluator = new();
 
     public PipeTests()
     {
-        var server = new PipeServer(Handle, PipeServer.CreateSecurity([]), _name, maxInstances: 2)
+        _pipe = new PipeServer(Handle, PipeServer.CreateSecurity([]), _name, maxInstances: 2)
         {
             IdleTimeout = TimeSpan.FromSeconds(2),
         };
-        _server = server.RunAsync(_cts.Token);
+        _server = _pipe.RunAsync(_cts.Token);
     }
+
+    // Wait until the pipe exists: on a slow machine (CI) a client could otherwise connect before it does.
+    public async ValueTask InitializeAsync() => await _pipe.Ready.WaitAsync(TimeSpan.FromSeconds(15));
 
     private PipeResponse Handle(PipeRequest r)
     {
