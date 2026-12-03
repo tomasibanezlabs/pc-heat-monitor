@@ -39,13 +39,21 @@ public partial class App : Application
             return;
         }
 
-        _mutex = new Mutex(true, MutexName, out var first);
-        if (!first)
+        // Screenshot/preview runs are short-lived development copies: they may run next to an installed app,
+        // so they skip the single-instance lock and never touch the "start with Windows" entry.
+        var devRender = e.Args.Any(a => a is "--dev-screenshot" or "--dev-tray-preview" or "--dev-toast-preview");
+        if (!devRender)
         {
-            // Already running: ask it to show the dashboard, then leave.
-            try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch (WaitHandleCannotBeOpenedException) { }
-            Shutdown();
-            return;
+            _mutex = new Mutex(true, MutexName, out var first);
+            if (!first)
+            {
+                // Already running: ask it to show the dashboard, then leave.
+                _mutex.Dispose();
+                _mutex = null;
+                try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch (WaitHandleCannotBeOpenedException) { }
+                Shutdown();
+                return;
+            }
         }
 
         base.OnStartup(e);
@@ -56,7 +64,7 @@ public partial class App : Application
         var i = Array.IndexOf(e.Args, "--lang");
         Loc.Instance.SetLanguage(i >= 0 && i + 1 < e.Args.Length ? e.Args[i + 1] : Settings.Language);
         Ui.Format.Fahrenheit = Settings.Fahrenheit || e.Args.Contains("--fahrenheit");
-        StartupRegistration.Apply(Settings.StartWithWindows);
+        if (!devRender) StartupRegistration.Apply(Settings.StartWithWindows);
         Log.Info($"{AppInfo.Name} {AppInfo.Version} started ({Environment.ProcessPath})");
 
         _connection = new MonitorConnection();
@@ -64,7 +72,7 @@ public partial class App : Application
         AlertCenter = new Alerts.AlertCoordinator(_connection, Settings, new Alerts.AlertHistory(), toasts);
         TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory());
         // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.
-        AlertCenter.Suspended = e.Args.Any(a => a is "--dev-screenshot" or "--dev-tray-preview" or "--dev-toast-preview");
+        AlertCenter.Suspended = devRender;
         Alerts.ToastNotifier.AssumeNotificationsOn = e.Args.Contains("--dev-notifications-on");
         toasts.ShowRequested += (_, component) => ShowDashboard(component);
         _tray = new TrayController(_connection, Settings);
@@ -74,12 +82,15 @@ public partial class App : Application
         _tray.QuitRequested += Quit;
         _connection.Start();
 
-        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        var listener = new Thread(() =>
+        if (!devRender)   // a render run must never answer the installed app's "show the dashboard" signal
         {
-            while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(() => ShowDashboard(null));
-        }) { IsBackground = true, Name = "ShowListener" };
-        listener.Start();
+            _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            var listener = new Thread(() =>
+            {
+                while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(() => ShowDashboard(null));
+            }) { IsBackground = true, Name = "ShowListener" };
+            listener.Start();
+        }
 
         // Development: render the tray icon + tooltip to a PNG after a few seconds of data, then quit.
         var preview = Array.IndexOf(e.Args, "--dev-tray-preview");
@@ -132,12 +143,23 @@ public partial class App : Application
             var path = e.Args[shot + 1];
             // --dev-window settings|about renders that window instead of the dashboard.
             var which = Array.IndexOf(e.Args, "--dev-window") is var wi and >= 0 && wi + 1 < e.Args.Length ? e.Args[wi + 1] : "dashboard";
+            // --dev-size WxH: pretend the screen's work area is that size (WPF units); --dev-scale 1.5: render at 150 %.
+            var sizeAt = Array.IndexOf(e.Args, "--dev-size");
+            Size? devSize = null;
+            if (sizeAt >= 0 && sizeAt + 1 < e.Args.Length && e.Args[sizeAt + 1].Split('x') is [var sw, var sh]
+                && double.TryParse(sw, System.Globalization.CultureInfo.InvariantCulture, out var dw)
+                && double.TryParse(sh, System.Globalization.CultureInfo.InvariantCulture, out var dh))
+                Ui.ScreenFit.Override = devSize = new Size(dw, dh);
+            var scaleAt = Array.IndexOf(e.Args, "--dev-scale");
+            var scale = scaleAt >= 0 && scaleAt + 1 < e.Args.Length && double.TryParse(e.Args[scaleAt + 1], System.Globalization.CultureInfo.InvariantCulture, out var sc) ? sc : 1;
             Window target = which switch
             {
                 "settings" => new SettingsWindow(),
                 "about" => new AboutWindow(),
                 "welcome" => new WelcomeWindow(),
-                _ => _dashboard = new MainWindow(_connection, AlertCenter.History, TipsCenter) { Height = 1500 },
+                _ => _dashboard = devSize is { } ds
+                    ? new MainWindow(_connection, AlertCenter.History, TipsCenter) { Width = ds.Width, Height = ds.Height }
+                    : new MainWindow(_connection, AlertCenter.History, TipsCenter) { Height = 1500 },
             };
             target.ShowActivated = false;
             target.ShowInTaskbar = false;
@@ -154,7 +176,7 @@ public partial class App : Application
                 timer.Stop();
                 if (e.Args.Contains("--dev-scroll-end") && target is MainWindow mw) mw.ScrollToEnd();
                 if (e.Args.Contains("--dev-scroll-tips") && target is MainWindow mt) mt.ScrollToTips();
-                try { Ui.WindowRenderer.SavePng(target, path); }
+                try { Ui.WindowRenderer.SavePng(target, path, scale); }
                 catch (Exception ex) { Log.Warn($"Screenshot failed: {ex}"); }
                 finally { Quit(); }
             };

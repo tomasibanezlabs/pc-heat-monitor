@@ -12,7 +12,7 @@ namespace PcHeatMonitor.App.Ui;
 /// </summary>
 public static class WindowRenderer
 {
-    public static void SavePng(Window window, string path)
+    public static void SavePng(Window window, string path, double scale = 1)
     {
         window.UpdateLayout();
         var root = (FrameworkElement)VisualTreeHelper.GetChild(window, 0);
@@ -24,7 +24,7 @@ public static class WindowRenderer
             dc.DrawRectangle(window.Background, null, new Rect(0, 0, w, h));
             dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, w, h));
         }
-        var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(w * scale), (int)Math.Ceiling(h * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bmp.Render(visual);
         var enc = new PngBitmapEncoder();
         enc.Frames.Add(BitmapFrame.Create(bmp));

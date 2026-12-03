@@ -5,6 +5,7 @@
         Title="{l:Tr Welcome.Title}" Width="560" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource AppWindow}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="28,24">
         <TextBlock Text="{l:Tr Welcome.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Text="{l:Tr Welcome.What}" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="15" />
@@ -38,4 +39,5 @@
         <Button Content="{l:Tr Welcome.Start}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,22,0,0"
                 IsDefault="True" IsCancel="True" Click="Start_Click" />
     </StackPanel>
+    </ScrollViewer>
 </Window>

@@ -5,6 +5,7 @@
         Title="{l:Tr About.Title}" Width="620" SizeToContent="Height" MaxHeight="860" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Style="{StaticResource AppWindow}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="24,20">
         <TextBlock x:Name="ProductName" FontSize="20" FontWeight="SemiBold" />
         <TextBlock x:Name="VersionText" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
@@ -34,4 +35,5 @@
         <Button Content="{l:Tr Common.Close}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,12,0,0"
                 IsDefault="True" IsCancel="True" Click="Close_Click" />
     </StackPanel>
+    </ScrollViewer>
 </Window>

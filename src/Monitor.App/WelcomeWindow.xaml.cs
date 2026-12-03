@@ -9,6 +9,7 @@ public partial class WelcomeWindow : Window
     public WelcomeWindow()
     {
         InitializeComponent();
+        Ui.ScreenFit.Apply(this);
         DarkTitleBar.Apply(this);
     }
 

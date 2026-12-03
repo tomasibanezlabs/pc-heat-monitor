@@ -15,6 +15,7 @@ public partial class AboutWindow : Window
     public AboutWindow()
     {
         InitializeComponent();
+        Ui.ScreenFit.Apply(this);
         DarkTitleBar.Apply(this);
         ProductName.Text = AppInfo.Name;
         VersionText.Text = Loc.T("App.VersionLabel", AppInfo.Version);
