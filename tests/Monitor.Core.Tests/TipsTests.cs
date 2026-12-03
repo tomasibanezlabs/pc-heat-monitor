@@ -359,7 +359,8 @@ public class StressScoreTests
         var throttle = ranked[0].Reasons.Single(r => r.Key == "Stress.Throttle");
         Assert.Equal(1, throttle.Args[0].Number);                                                            // one episode
         Assert.Equal(Math.Round(episodes.Single(e => e.Kind == ComponentKind.Gpu).ThrottledSeconds / 60.0), throttle.Args[1].Number);
-        Assert.True(ranked[0].Score > ranked[1].Score);
+        Assert.All(ranked.Skip(1), r => Assert.True(ranked[0].Score > r.Score));
+        Assert.All(ranked, r => Assert.True(r.Score > 0));                                                    // score 0: not ranked
         Assert.DoesNotContain(ranked, r => r.Kind == ComponentKind.Memory);                                   // no temperature: not ranked
 
         // Deterministic: same input, same order.

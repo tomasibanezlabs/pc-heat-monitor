@@ -162,6 +162,9 @@ public sealed partial class DashboardViewModel : ObservableObject
         Refresh(); RefreshAlerts(); RefreshTips(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
     }
 
+    /// <summary>The dashboard's notifications-off line: only when alerts are on, Windows blocks them, and it wasn't dismissed.</summary>
+    internal static bool ShowNotificationsOff(bool alertsEnabled, bool blocked, bool dismissed) => alertsEnabled && blocked && !dismissed;
+
     /// <summary>Unsubscribes from the long-lived sources so a closed dashboard can be garbage-collected.</summary>
     public void Detach()
     {
@@ -173,7 +176,16 @@ public sealed partial class DashboardViewModel : ObservableObject
     }
 
     private bool _notificationsOff;
-    private readonly Func<bool> _alertsEnabled = () => (System.Windows.Application.Current as App)?.Settings.Alerts.Enabled ?? true;
+    private static AppSettings? CurrentSettings => (System.Windows.Application.Current as App)?.Settings;
+    private readonly Func<bool> _alertsEnabled = () => CurrentSettings?.Alerts.Enabled ?? true;
+    private readonly Func<bool> _bannerHidden = () => CurrentSettings?.HideNotificationsOffBanner ?? false;
+
+    /// <summary>"Don't show again": hides the one-line notice for good (Settings → Alerts keeps showing it).</summary>
+    public void HideNotificationsBanner()
+    {
+        if (CurrentSettings is { } s) { s.HideNotificationsOffBanner = true; s.Save(); }
+        NotificationsOff = false;
+    }
 
     /// <summary>Alerts are on but Windows won't show notifications: the dashboard says so (alerts still land in the list).</summary>
     public bool NotificationsOff { get => _notificationsOff; private set => Set(ref _notificationsOff, value); }
@@ -282,7 +294,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             SummaryBrush = Format.StatusBrush(worst.Status);
         }
         Warnings = string.Join("\n", payload.Service.Warnings.Select(w => Loc.T($"Warning.{w}")));
-        NotificationsOff = _alertsEnabled() && Alerts.ToastNotifier.NotificationsBlocked;
+        NotificationsOff = ShowNotificationsOff(_alertsEnabled(), Alerts.ToastNotifier.NotificationsBlocked, _bannerHidden());
 
         Selected ??= Cards.FirstOrDefault(c => c.Limit is not null) ?? Cards.FirstOrDefault();
         if (Selected is not null)

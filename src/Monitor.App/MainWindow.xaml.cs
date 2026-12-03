@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     public MainWindow(MonitorConnection connection, Alerts.AlertHistory alerts, Tips.TipsCoordinator tips)
     {
         InitializeComponent();
+        Ui.ScreenFit.Apply(this);
         DarkTitleBar.Apply(this);
         Title = AppInfo.Name;
         ProductName.Text = AppInfo.Name;
@@ -76,6 +77,8 @@ public partial class MainWindow : Window
     }
 
     private void OpenNotificationSettings_Click(object sender, RoutedEventArgs e) => Alerts.ToastNotifier.OpenWindowsNotificationSettings();
+
+    private void HideNotificationsBanner_Click(object sender, RoutedEventArgs e) => _vm.HideNotificationsBanner();
 
     private async void Repair_Click(object sender, RoutedEventArgs e) => await _vm.RepairAsync();
 

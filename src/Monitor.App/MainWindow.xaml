@@ -4,7 +4,7 @@
         xmlns:l="clr-namespace:PcHeatMonitor.App.Localization"
         xmlns:ui="clr-namespace:PcHeatMonitor.App.Ui"
         xmlns:vm="clr-namespace:PcHeatMonitor.App.ViewModels"
-        Width="1040" Height="760" MinWidth="560" MinHeight="460"
+        Width="1040" Height="760" MinWidth="480" MinHeight="360"
         WindowStartupLocation="CenterScreen"
         Style="{StaticResource AppWindow}">
     <Window.Resources>
@@ -27,6 +27,7 @@
             <Setter Property="Foreground" Value="{StaticResource Text}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -37,9 +38,8 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#0DFFFFFF" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
-                            </Trigger>
+                            <!-- Focus and selection are drawn on the whole card (CardTemplate), so the outline
+                                 also wraps the "All sensors" link below the button. -->
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -173,6 +173,9 @@
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
                     <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}" />
                 </DataTrigger>
+                <Trigger SourceName="Frame" Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}" />
+                </Trigger>
                 <DataTrigger Binding="{Binding TypicalLimit}" Value="True">
                     <Setter TargetName="TypicalRun" Property="Text" Value="{Binding [Card.TypicalLimit], Source={x:Static l:Loc.Instance}, Mode=OneWay, StringFormat='{} · {0}'}" />
                 </DataTrigger>
@@ -183,7 +186,6 @@
     <Grid Margin="28,22,28,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -191,28 +193,31 @@
         <!-- Header: what matters right now, first. -->
         <StackPanel Grid.Row="0">
             <TextBlock x:Name="ProductName" FontSize="13" Foreground="{StaticResource Muted}" />
-            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                <Ellipse Width="12" Height="12" Fill="{Binding SummaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+            <DockPanel Margin="0,2,0,0">
+                <Ellipse Width="12" Height="12" Fill="{Binding SummaryBrush}" VerticalAlignment="Top" Margin="0,11,10,0"
                          Visibility="{Binding Summary, Converter={StaticResource NotEmptyVis}}" />
-                <TextBlock Text="{Binding Summary}" FontSize="24" FontWeight="SemiBold" />
-            </StackPanel>
+                <TextBlock Text="{Binding Summary}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </DockPanel>
         </StackPanel>
 
-        <Border Grid.Row="1" Margin="0,14,0,0" Padding="14,10" CornerRadius="8" Background="#26E8C547" BorderBrush="{StaticResource Warm}" BorderThickness="1"
-                Visibility="{Binding Warnings, Converter={StaticResource NotEmptyVis}}">
-            <TextBlock Text="{Binding Warnings}" TextWrapping="Wrap" />
-        </Border>
-
-        <ScrollViewer x:Name="MainScroll" Grid.Row="2" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer x:Name="MainScroll" Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
-                <!-- Windows notifications are off: alerts still work, but only show up in this window. -->
-                <Border Margin="0,0,14,14" Padding="14,10" CornerRadius="8" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+                <!-- Notices scroll with the page (they used to sit above it and cover content). -->
+                <Border Margin="0,0,14,14" Padding="14,10" CornerRadius="8" Background="#26E8C547" BorderBrush="{StaticResource Warm}" BorderThickness="1"
+                        Visibility="{Binding Warnings, Converter={StaticResource NotEmptyVis}}">
+                    <TextBlock Text="{Binding Warnings}" TextWrapping="Wrap" />
+                </Border>
+                <!-- Windows notifications are off: one line, a button, and "don't show again" (Settings → Alerts keeps saying it). -->
+                <Border Margin="0,0,14,14" Padding="12,6" CornerRadius="8" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1"
                         Visibility="{Binding NotificationsOff, Converter={StaticResource BoolVis}}">
-                    <StackPanel>
-                        <TextBlock Text="{l:Tr Warning.NotificationsOff}" TextWrapping="Wrap" />
-                        <Button Content="{l:Tr Warning.NotificationsOff.Action}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left"
-                                Margin="0,6,0,0" Click="OpenNotificationSettings_Click" />
-                    </StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{l:Tr Common.DontShowAgain}" Style="{StaticResource LinkButton}" FontSize="12"
+                                VerticalAlignment="Center" Margin="14,0,0,0" Click="HideNotificationsBanner_Click" />
+                        <Button DockPanel.Dock="Right" Content="{l:Tr Warning.NotificationsOff.TurnOn}" Style="{StaticResource LinkButton}"
+                                VerticalAlignment="Center" Margin="14,0,0,0" Click="OpenNotificationSettings_Click"
+                                ToolTip="{l:Tr Warning.NotificationsOff.Action}" AutomationProperties.Name="{l:Tr Warning.NotificationsOff.Action}" />
+                        <TextBlock Text="{l:Tr Warning.NotificationsOff.Short}" TextWrapping="Wrap" VerticalAlignment="Center" ToolTip="{l:Tr Warning.NotificationsOff}" />
+                    </DockPanel>
                 </Border>
                 <!-- Service states -->
                 <Border Style="{StaticResource Card}" Padding="24" Visibility="{Binding Banner, Converter={StaticResource EnumVis}, ConverterParameter=Connecting}">
@@ -358,9 +363,11 @@
                                     <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Week}"
                                                  IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Week}" />
                                 </StackPanel>
-                                <TextBlock Text="{l:Tr Stress.Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="{l:Tr Stress.Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{l:Tr Stress.Title}" />
                             </DockPanel>
-                            <TextBlock Text="{l:Tr Stress.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                            <!-- How the score works: always visible, ranked or not. -->
+                            <TextBlock Text="{l:Tr Stress.Explain}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{l:Tr Stress.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding NoStress, Converter={StaticResource BoolVis}}" />
                             <ItemsControl ItemsSource="{Binding StressRows}" Margin="0,8,0,0" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -461,9 +468,10 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Grid Grid.Row="3" Margin="0,10,0,0">
-            <TextBlock Text="{l:Tr Privacy.Short}" FontSize="12" Foreground="{StaticResource Muted}" />
-            <TextBlock x:Name="VersionText" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" />
-        </Grid>
+        <!-- Footer: the version keeps its place on the right; the privacy line wraps instead of being cut. -->
+        <DockPanel Grid.Row="2" Margin="0,10,0,0">
+            <TextBlock x:Name="VersionText" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" Margin="16,0,0,0" VerticalAlignment="Bottom" />
+            <TextBlock Text="{l:Tr Privacy.Short}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+        </DockPanel>
     </Grid>
 </Window>

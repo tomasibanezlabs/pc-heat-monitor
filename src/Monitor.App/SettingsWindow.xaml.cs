@@ -18,6 +18,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        Ui.ScreenFit.Apply(this);
         DarkTitleBar.Apply(this);
         foreach (var lang in Loc.Languages)
             LanguageBox.Items.Add(new ComboBoxItem { Tag = lang, Content = Loc.Instance[$"Language.{lang}"] });
@@ -162,6 +163,7 @@ public partial class SettingsWindow : Window
         AlertFullscreen.IsChecked = a.OnlyCriticalWhenFullscreen;
         AlertSound.IsChecked = a.Sound;
         AlertOptions.IsEnabled = a.Enabled;
+        NotificationsOffNote.Visibility = Alerts.ToastNotifier.NotificationsBlocked ? Visibility.Visible : Visibility.Collapsed;
         _loading = false;
     }
 
@@ -175,6 +177,8 @@ public partial class SettingsWindow : Window
     }
 
     private static double Selected(ComboBox box, double fallback) => box.SelectedItem is ComboBoxItem { Tag: double v } ? v : fallback;
+
+    private void OpenNotificationSettings_Click(object sender, RoutedEventArgs e) => Alerts.ToastNotifier.OpenWindowsNotificationSettings();
 
     private void Alerts_Changed(object sender, RoutedEventArgs e)
     {

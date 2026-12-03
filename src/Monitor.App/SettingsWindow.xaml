@@ -36,6 +36,13 @@
 
         <!-- Alerts (task 03). Every change applies immediately. -->
         <TextBlock Text="{l:Tr Settings.Alerts}" FontSize="16" FontWeight="SemiBold" Margin="0,24,0,0" />
+        <Border x:Name="NotificationsOffNote" Margin="0,10,0,0" Padding="12,6" CornerRadius="8" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1" Visibility="Collapsed">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Tr Warning.NotificationsOff.TurnOn}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="12,0,0,0"
+                        Click="OpenNotificationSettings_Click" AutomationProperties.Name="{l:Tr Warning.NotificationsOff.Action}" />
+                <TextBlock Text="{l:Tr Settings.Alerts.NotificationsOff}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
         <CheckBox x:Name="AlertsEnabled" Margin="0,10,0,0" Foreground="{StaticResource Text}" Click="Alerts_Changed">
             <TextBlock Text="{l:Tr Settings.Alerts.Enabled}" TextWrapping="Wrap" />
         </CheckBox>

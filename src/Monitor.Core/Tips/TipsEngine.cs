@@ -90,6 +90,7 @@ public static class StressScore
             reasons.Add(new("Stress.Peak", [C(peak)]));
             result.Add(new StressEntry(st.ComponentId, st.Name, st.Kind, Math.Round(score, 1), reasons));
         }
-        return result.OrderByDescending(e => e.Score).ThenBy(e => e.Name, StringComparer.Ordinal).ToList();
+        // A part with score 0 wasn't stressed at all in the window: it isn't ranked (the dashboard then says so).
+        return result.Where(e => e.Score > 0).OrderByDescending(e => e.Score).ThenBy(e => e.Name, StringComparer.Ordinal).ToList();
     }
 }

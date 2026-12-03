@@ -209,7 +209,7 @@
   "Bottleneck.Balanced.Body": "Neither part is maxed out.",
   "Bottleneck.Evidence": "GPU {0} · busiest core {1} ({2}) · whole CPU {3}",
   "Stress.Title": "Most stressed components",
-  "Stress.Empty": "Nothing has been near its limit in this period.",
+  "Stress.Empty": "Nothing stressed in this period.",
   "Stress.Score": "score {0}",
   "Episodes.Top": "top: {0} {1}",
   "Settings.Tips": "Tip thresholds",
@@ -273,5 +273,10 @@
   "Summary.NoSensors": "No temperature sensors found. If the CPU card has no temperature, install the PawnIO driver; otherwise your hardware may not be supported yet.",
   "Tips.Severity.Warning": "Warning",
   "Tips.Severity.Advice": "Advice",
-  "Tips.Severity.Info": "Info"
+  "Tips.Severity.Info": "Info",
+  "Warning.NotificationsOff.Short": "Windows notifications are off, so alerts only show in this window.",
+  "Warning.NotificationsOff.TurnOn": "Turn on",
+  "Common.DontShowAgain": "Don't show again",
+  "Settings.Alerts.NotificationsOff": "Windows notifications are off: alerts only show in the dashboard (under Recent alerts).",
+  "Stress.Explain": "Score: minutes near or over the limit, slowdowns and how close it is to its limit now. Higher means more stressed; parts with score 0 aren't listed."
 }

@@ -209,7 +209,7 @@
   "Bottleneck.Balanced.Body": "Ninguna de las dos va al tope.",
   "Bottleneck.Evidence": "GPU {0} · núcleo más ocupado {1} ({2}) · CPU completa {3}",
   "Stress.Title": "Componentes más exigidos",
-  "Stress.Empty": "Nada estuvo cerca de su límite en este período.",
+  "Stress.Empty": "Nada estuvo exigido en este período.",
   "Stress.Score": "puntaje {0}",
   "Episodes.Top": "principal: {0} {1}",
   "Settings.Tips": "Umbrales de los consejos",
@@ -273,5 +273,10 @@
   "Summary.NoSensors": "No se encontraron sensores de temperatura. Si la tarjeta de la CPU no muestra temperatura, instalá el driver PawnIO; si no, puede que tu hardware todavía no sea compatible.",
   "Tips.Severity.Warning": "Atención",
   "Tips.Severity.Advice": "Consejo",
-  "Tips.Severity.Info": "Información"
+  "Tips.Severity.Info": "Información",
+  "Warning.NotificationsOff.Short": "Las notificaciones de Windows están apagadas: las alertas solo aparecen en esta ventana.",
+  "Warning.NotificationsOff.TurnOn": "Activar",
+  "Common.DontShowAgain": "No mostrar más",
+  "Settings.Alerts.NotificationsOff": "Las notificaciones de Windows están apagadas: las alertas solo aparecen en el panel (en Alertas recientes).",
+  "Stress.Explain": "Puntaje: minutos cerca o por encima del límite, ralentizaciones y qué tan cerca está de su límite ahora. Más alto es más exigido; las partes con puntaje 0 no se listan."
 }

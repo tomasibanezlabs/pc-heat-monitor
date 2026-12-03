@@ -12,6 +12,8 @@ public sealed class AppSettings
     public bool WelcomeSeen { get; set; }
     public bool StartWithWindows { get; set; } = true;
     public DateTimeOffset? AlertsPausedUntil { get; set; }
+    /// <summary>"Don't show again" on the dashboard's notifications-off line (Settings → Alerts still says it).</summary>
+    public bool HideNotificationsOffBanner { get; set; }
     public Core.Alerts.AlertSettings Alerts { get; set; } = Core.Alerts.AlertSettings.Recommended;
     public Core.Tips.TipSettings Tips { get; set; } = Core.Tips.TipSettings.Recommended;
 
