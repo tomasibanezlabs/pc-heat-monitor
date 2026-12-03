@@ -26,12 +26,17 @@ public sealed class FileLoggerProvider(string folder) : ILoggerProvider
                     File.Move(path, $"{path}.1", overwrite: true);
                 }
                 var shortCategory = category[(category.LastIndexOf('.') + 1)..];
-                File.AppendAllText(path, $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} {level,-11} {shortCategory}: {message}{(ex is null ? "" : Environment.NewLine + ex)}{Environment.NewLine}");
+                var line = $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} {level,-11} {shortCategory}: {message}{(ex is null ? "" : Environment.NewLine + ex)}{Environment.NewLine}";
+                File.AppendAllText(path, Scrub(line));
             }
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }
+
+    /// <summary>No personal data in the log: the PC's name is replaced (exception text can contain it).</summary>
+    internal static string Scrub(string text) =>
+        Environment.MachineName.Length >= 3 ? text.Replace(Environment.MachineName, "<pc>", StringComparison.OrdinalIgnoreCase) : text;
 
     public void Dispose() { }
 

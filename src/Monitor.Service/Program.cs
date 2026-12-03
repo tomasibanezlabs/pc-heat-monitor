@@ -29,7 +29,16 @@ var history = new HistoryStore(Path.Combine(mode.DataFolder, "history.db"), conf
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddWindowsService(o => o.ServiceName = AppInfo.ServiceName);
-builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(mode.DataFolder, "logs")));
+var fileLog = new FileLoggerProvider(Path.Combine(mode.DataFolder, "logs"));
+builder.Logging.AddProvider(fileLog);
+// Last-chance logging (task 07): an unhandled error is written to service.log before the process ends, so a
+// stopped service always leaves a reason behind (Windows restarts it per the recovery settings).
+AppDomain.CurrentDomain.UnhandledException += (_, e) => fileLog.Write(LogLevel.Critical, "Unhandled", "Unhandled exception", e.ExceptionObject as Exception);
+TaskScheduler.UnobservedTaskException += (_, e) =>
+{
+    e.SetObserved();
+    fileLog.Write(LogLevel.Error, "Unobserved", "Unobserved task exception", e.Exception);
+};
 builder.Services.AddSingleton(provider);
 builder.Services.AddSingleton(new MonitorState(history, info));
 builder.Services.AddSingleton(config.Overrides());
