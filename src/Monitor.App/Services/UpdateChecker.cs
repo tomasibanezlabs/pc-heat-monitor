@@ -39,7 +39,7 @@ public static class UpdateChecker
             var expectedPrefix = $"https://github.com/{owner}/{repo}/releases/";
             if (url is null || !url.StartsWith(expectedPrefix, StringComparison.Ordinal)) url = null;
             var latest = tag.TrimStart('v', 'V');
-            var newer = Version.TryParse(latest, out var lv) && Version.TryParse(AppInfo.Version, out var cv) && lv > cv;
+            var newer = IsNewer(latest, AppInfo.Version);
             Log.Info($"Update check: latest {latest}, current {AppInfo.Version}");
             return new(true, latest, newer, url);
         }
@@ -48,5 +48,22 @@ public static class UpdateChecker
             Log.Warn($"Update check failed: {ex.Message}");
             return new(false, null, false, null);
         }
+    }
+
+    /// <summary>
+    /// Semantic versions: 0.2.0 is newer than 0.2.0-beta.1 (a final release beats its pre-releases), and a
+    /// pre-release is never offered over the same or a later final (the "latest" release is never a beta anyway).
+    /// </summary>
+    internal static bool IsNewer(string latest, string current)
+    {
+        static (Version? Number, bool Pre) Parse(string v)
+        {
+            var dash = v.IndexOf('-');
+            return (Version.TryParse(dash < 0 ? v : v[..dash], out var n) ? n : null, dash >= 0);
+        }
+        var (l, lPre) = Parse(latest);
+        var (c, cPre) = Parse(current);
+        if (l is null || c is null) return false;
+        return l > c || (l == c && cPre && !lPre);
     }
 }

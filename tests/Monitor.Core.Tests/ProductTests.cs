@@ -129,6 +129,16 @@ public class UpdateCheckerTests
         Assert.False(redirect.Ok);
     }
 
+    [Theory]
+    [InlineData("0.2.0", "0.2.0-beta.1", true)]    // the final release beats its beta
+    [InlineData("0.1.0", "0.2.0-beta.1", false)]   // a beta user isn't sent back to 0.1.0
+    [InlineData("0.2.1", "0.2.0", true)]
+    [InlineData("0.2.0", "0.2.0", false)]
+    [InlineData("0.3.0-beta.1", "0.2.0", true)]
+    [InlineData("nonsense", "0.2.0", false)]
+    public void Versions_compare_like_semver(string latest, string current, bool newer) =>
+        Assert.Equal(newer, UpdateChecker.IsNewer(latest, current));
+
     [Fact]
     public void Repository_url_is_parsed_and_placeholder_is_rejected()
     {
