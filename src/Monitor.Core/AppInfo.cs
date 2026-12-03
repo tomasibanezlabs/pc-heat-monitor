@@ -18,8 +18,14 @@ public static class AppInfo
         (Asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0")
         .Split('+')[0];
 
-    public static string RepositoryUrl { get; } =
-        Asm.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value ?? "";
+    public static string RepositoryUrl { get; } = Metadata("RepositoryUrl");
+
+    /// <summary>The pinned PawnIO driver installer: version, download URL and SHA-256 (Directory.Build.props).</summary>
+    public static (string Version, string Url, string Sha256) PawnIO { get; } =
+        (Metadata("PawnIOVersion"), Metadata("PawnIOUrl"), Metadata("PawnIOSha256"));
+
+    private static string Metadata(string key) =>
+        Asm.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value ?? "";
 
     /// <summary>Folder name used under %LOCALAPPDATA%, %PROGRAMDATA% and %PROGRAMFILES%.</summary>
     public static string DataFolderName => "PcHeatMonitor";

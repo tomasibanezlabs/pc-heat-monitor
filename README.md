@@ -34,8 +34,10 @@ overheats or slows itself down, and tells you which program heated it up. In Eng
    [latest release](https://github.com/tomasibanezlabs/pc-heat-monitor/releases/latest)
    (optional: [check its SHA-256](docs/VERIFY.md)).
 2. Run it and accept the administrator prompt (see below why).
-3. **For CPU temperatures**, also install the free **PawnIO** driver from [pawnio.eu](https://pawnio.eu) and
-   restart. Without it, everything else works and the CPU temperature shows as unavailable.
+3. **For CPU temperatures**, Windows needs the free **PawnIO** driver. From 0.2.0 the installer offers to
+   install it (ticked by default) and the dashboard has an **Install driver** button; with 0.1.0, install it
+   from [pawnio.eu](https://pawnio.eu). Restart if asked. Without it, everything else works and the CPU
+   temperature shows as unavailable.
 
 Uninstall from Windows Settings → Apps. The uninstaller removes the service, the app, its startup entry
 and, if you choose, your history.
@@ -62,7 +64,14 @@ About 50 MB to download, 170 MB installed.
   anything it receives. The app checks that the pipe really belongs to the installed service.
 - **Why a driver (PawnIO):** CPU temperature sensors are only readable from kernel mode. PawnIO is a signed,
   open-source driver used by LibreHardwareMonitor and other tools; it replaces the old WinRing0 driver.
-  PC Heat Monitor doesn't bundle it: you install it from its own site.
+  PC Heat Monitor doesn't bundle it. When you tick the installer's checkbox or press **Install driver**, it
+  downloads the official release from GitHub, checks it against a pinned SHA-256 fingerprint and installs it
+  silently. That download is the only time PC Heat Monitor itself connects for the driver
+  ([SECURITY.md](SECURITY.md)). Uninstalling PC Heat Monitor leaves PawnIO in place unless you choose to
+  remove it, because other tools may use it.
+- **Anti-cheat note:** some anti-cheat systems in online games flag kernel drivers that can read hardware,
+  PawnIO included. If a game complains, uninstall PawnIO from Windows Settings → Apps (PC Heat Monitor keeps
+  working, without CPU temperature) and reinstall it later from the dashboard.
 
 ## Privacy
 

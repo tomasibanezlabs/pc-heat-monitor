@@ -293,7 +293,10 @@ public sealed partial class DashboardViewModel : ObservableObject
             Summary = Loc.T("Summary.Problem", Format.KindWord(worst.Kind), Format.StatusWord(worst.Status).ToLower(Loc.Instance.Culture), Format.Temp(worst.Temperature));
             SummaryBrush = Format.StatusBrush(worst.Status);
         }
-        Warnings = string.Join("\n", payload.Service.Warnings.Select(w => Loc.T($"Warning.{w}")));
+        // The missing-CPU-driver warning has its own calm card with an [Install driver] button (task 07).
+        const string driverWarning = "CpuTemperatureUnavailable";
+        UpdateDriverState(payload.Service.Warnings.Contains(driverWarning));
+        Warnings = string.Join("\n", payload.Service.Warnings.Where(w => w != driverWarning).Select(w => Loc.T($"Warning.{w}")));
         NotificationsOff = ShowNotificationsOff(_alertsEnabled(), Alerts.ToastNotifier.NotificationsBlocked, _bannerHidden());
 
         Selected ??= Cards.FirstOrDefault(c => c.Limit is not null) ?? Cards.FirstOrDefault();

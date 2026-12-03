@@ -59,8 +59,22 @@ public static class Log
     public static void Info(string message) => Write("INFO", message);
     public static void Warn(string message) => Write("WARN", message);
 
+    /// <summary>
+    /// Logs never hold personal data: the profile folder, user name and PC name are replaced (exception
+    /// messages and stack traces often contain the profile folder's path).
+    /// </summary>
+    public static string Scrub(string text)
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (profile.Length > 3) text = text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        if (Environment.UserName.Length >= 3) text = text.Replace(Environment.UserName, "<user>", StringComparison.OrdinalIgnoreCase);
+        if (Environment.MachineName.Length >= 3) text = text.Replace(Environment.MachineName, "<pc>", StringComparison.OrdinalIgnoreCase);
+        return text;
+    }
+
     private static void Write(string level, string message)
     {
+        message = Scrub(message);
         try
         {
             lock (Gate)

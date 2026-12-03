@@ -1,0 +1,16 @@
+<Window x:Class="PcHeatMonitor.App.CrashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PcHeatMonitor.App.Localization"
+        Title="{l:Tr Crash.Title}" Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" Topmost="True"
+        Style="{StaticResource AppWindow}">
+    <StackPanel Margin="24,20">
+        <TextBlock Text="{l:Tr Crash.Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{l:Tr Crash.Body}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,10,0,0" />
+        <DockPanel Margin="0,20,0,0">
+            <Button DockPanel.Dock="Right" Content="{l:Tr Common.Close}" Style="{StaticResource PrimaryButton}" IsDefault="True" IsCancel="True" Click="Close_Click" />
+            <Button Content="{l:Tr Common.OpenLogs}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" VerticalAlignment="Center" Click="OpenLogs_Click" />
+        </DockPanel>
+    </StackPanel>
+</Window>

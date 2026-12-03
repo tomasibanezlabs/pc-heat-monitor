@@ -207,6 +207,29 @@
                         Visibility="{Binding Warnings, Converter={StaticResource NotEmptyVis}}">
                     <TextBlock Text="{Binding Warnings}" TextWrapping="Wrap" />
                 </Border>
+                <!-- CPU temperature needs the PawnIO driver: a calm card with one button (task 07). -->
+                <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14"
+                        Visibility="{Binding ShowDriverCard, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE950;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource Accent}"
+                                       VerticalAlignment="Top" Margin="0,2,12,0" />
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr Driver.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding DriverText}" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel Margin="30,10,0,0">
+                            <Button Content="{l:Tr Driver.Install}" Style="{StaticResource PrimaryButton}" Margin="0,0,18,6" Click="InstallDriver_Click"
+                                    Visibility="{Binding DriverCanInstall, Converter={StaticResource BoolVis}}" />
+                            <ToggleButton x:Name="DriverWhy" Style="{StaticResource TextToggle}" Content="{l:Tr Driver.Why}" VerticalAlignment="Center" Margin="0,0,18,6" />
+                            <Button Content="{l:Tr Common.OpenLogs}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="0,0,18,6" Click="OpenLogs_Click"
+                                    Visibility="{Binding DriverFailed, Converter={StaticResource BoolVis}}" />
+                        </WrapPanel>
+                        <TextBlock Text="{l:Tr Driver.WhyText}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="30,4,0,0"
+                                   Visibility="{Binding IsChecked, ElementName=DriverWhy, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </Border>
                 <!-- Windows notifications are off: one line, a button, and "don't show again" (Settings → Alerts keeps saying it). -->
                 <Border Margin="0,0,14,14" Padding="12,6" CornerRadius="8" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1"
                         Visibility="{Binding NotificationsOff, Converter={StaticResource BoolVis}}">

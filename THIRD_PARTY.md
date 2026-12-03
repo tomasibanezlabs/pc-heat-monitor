@@ -29,7 +29,7 @@ Versions are pinned in `Directory.Packages.props` (direct) or resolved from them
 
 | Component | Version | Licence | Used for | Source |
 |---|---|---|---|---|
-| PawnIO (kernel driver, **installed separately by the user**) | current release | GPL-2.0 (driver) / LGPL-2.1 (modules) | Low-level CPU sensor access used by LibreHardwareMonitorLib | https://pawnio.eu |
+| PawnIO (kernel driver) — **downloaded at install, not redistributed** | 2.2.0 (`PawnIO_setup.exe`, SHA-256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`) | GPL-2.0 (driver) / LGPL-2.1 (modules) | Low-level CPU sensor access used by LibreHardwareMonitorLib. Fetched only when the user ticks the installer's checkbox or presses **Install driver**, from https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe, checked against the SHA-256, then run silently. Not included in our installer or repository. | https://pawnio.eu |
 | Inno Setup (via Tools.InnoSetup 7.1.0, build time only) | 7.1.0 | Inno Setup License | Building the installer | https://jrsoftware.org/isinfo.php |
 | xunit.v3 (tests only) | 4.0.3 | Apache-2.0 | Unit tests | https://github.com/xunit/xunit |
 

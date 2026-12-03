@@ -82,6 +82,8 @@ public partial class MainWindow : Window
 
     private async void Repair_Click(object sender, RoutedEventArgs e) => await _vm.RepairAsync();
 
+    private async void InstallDriver_Click(object sender, RoutedEventArgs e) => await _vm.InstallDriverAsync();
+
     private void OpenLogs_Click(object sender, RoutedEventArgs e) => App.OpenLogsFolder();
 
     /// <summary>

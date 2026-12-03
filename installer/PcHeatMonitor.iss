@@ -5,6 +5,12 @@
 #ifndef AppVersion
   #error AppVersion must be passed by tools\build-installer.ps1
 #endif
+#ifndef AppVersionNumeric
+  #error AppVersionNumeric must be passed by tools\build-installer.ps1
+#endif
+#ifndef PawnIOVersion
+  #error PawnIOVersion must be passed by tools\build-installer.ps1 (from Directory.Build.props)
+#endif
 
 [Setup]
 AppId={{6C1F3B9E-4D52-4C8B-9E0A-3B7D2F1A8C44}
@@ -14,7 +20,8 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher=PC Heat Monitor contributors
 AppPublisherURL={#RepoUrl}
 AppSupportURL={#RepoUrl}
-VersionInfoVersion={#AppVersion}
+; Windows file versions are numbers only: 0.2.0-beta.1 -> 0.2.0.
+VersionInfoVersion={#AppVersionNumeric}
 DefaultDirName={autopf}\PcHeatMonitor
 DisableProgramGroupPage=yes
 DisableDirPage=auto
@@ -37,10 +44,24 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
+en.PawnIOTask=Install the PawnIO driver {#PawnIOVersion} (needed for CPU temperature; downloaded from its official GitHub release and checked)
+es.PawnIOTask=Instalar el driver PawnIO {#PawnIOVersion} (necesario para la temperatura de la CPU; se descarga de su versión oficial en GitHub y se verifica)
+en.PawnIOStatus=Downloading and installing the PawnIO driver...
+es.PawnIOStatus=Descargando e instalando el driver PawnIO...
+en.PawnIORestart=Restart your PC to see CPU temperatures.
+es.PawnIORestart=Reiniciá la PC para ver las temperaturas de la CPU.
+en.PawnIOFailed=The PawnIO driver wasn't installed (no internet, or the download didn't match). PC Heat Monitor works without it; install it later with "Install driver" on the dashboard.
+es.PawnIOFailed=No se instaló el driver PawnIO (sin internet, o la descarga no coincidía). PC Heat Monitor funciona igual; podés instalarlo después con "Instalar driver" en el panel.
+en.RemovePawnIO=Also remove the PawnIO driver?%n%nOther programs (for example fan or hardware monitors) may use it. Choose No to keep it.
+es.RemovePawnIO=¿Quitar también el driver PawnIO?%n%nOtros programas (por ejemplo, de ventiladores o monitoreo) pueden usarlo. Elegí No para conservarlo.
 en.LaunchApp=Open {#AppName}
 es.LaunchApp=Abrir {#AppName}
 en.DeleteData=Also delete the temperature history, alerts and settings?%n%nChoose No to keep them for a future install.
 es.DeleteData=¿Borrar también el historial de temperaturas, las alertas y la configuración?%n%nElegí No para conservarlos para una futura instalación.
+
+[Tasks]
+; Ticked by default; hidden when PawnIO is already installed. The driver is downloaded, never bundled.
+Name: "pawnio"; Description: "{cm:PawnIOTask}"; Check: not PawnIOInstalled
 
 [Dirs]
 ; Hand-over folder for the setup user's SID: writable by users only during installation, deleted right after.
@@ -72,6 +93,76 @@ Filename: "{app}\PcHeatMonitor.Service.exe"; Parameters: "--uninstall-service"; 
 Type: filesandordirs; Name: "{app}"
 
 [Code]
+const
+  PawnIOKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO';
+
+var
+  PawnIOResult: Integer;   { -1: not attempted; else the exit code of PcHeatMonitor.exe --install-pawnio }
+
+function PawnIOInstalled: Boolean;
+begin
+  Result := RegKeyExists(HKLM64, PawnIOKey);
+end;
+
+function InitializeSetup: Boolean;
+begin
+  PawnIOResult := -1;
+  Result := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  { The app's own helper downloads the pinned setup, checks its SHA-256 and runs it silently. Any failure
+    (no internet, hash mismatch, installer error) is reported and never fails our install. }
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('pawnio') then
+  begin
+    WizardForm.StatusLabel.Caption := CustomMessage('PawnIOStatus');
+    if not Exec(ExpandConstant('{app}\PcHeatMonitor.exe'), '--install-pawnio', '', SW_HIDE, ewWaitUntilTerminated, PawnIOResult) then
+      PawnIOResult := 22;
+    Log(Format('PawnIO helper exit code: %d', [PawnIOResult]));
+  end;
+end;
+
+function NeedRestart: Boolean;
+begin
+  Result := PawnIOResult = 3010;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpFinished then
+  begin
+    if PawnIOResult = 3010 then
+      WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('PawnIORestart')
+    else if (PawnIOResult <> -1) and (PawnIOResult <> 0) then
+      WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + #13#10#13#10 + CustomMessage('PawnIOFailed');
+  end;
+end;
+
+{ Uninstall leaves PawnIO by default (other programs may use it). Interactive: ask, default No.
+  Silent: only with /REMOVEPAWNIO. Runs PawnIO's own registered uninstaller, silently. }
+procedure RemovePawnIO;
+var
+  Cmd, Exe, Params: String;
+  P, Code: Integer;
+begin
+  if not RegQueryStringValue(HKLM64, PawnIOKey, 'UninstallString', Cmd) then Exit;
+  Cmd := Trim(Cmd);
+  if (Length(Cmd) > 0) and (Cmd[1] = '"') then
+  begin
+    Delete(Cmd, 1, 1);
+    P := Pos('"', Cmd);
+    Exe := Copy(Cmd, 1, P - 1);
+    Params := Trim(Copy(Cmd, P + 1, Length(Cmd)));
+  end
+  else
+  begin
+    Exe := Cmd;
+    Params := '';
+  end;
+  Exec(Exe, Trim(Params + ' -silent'), '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Log(Format('PawnIO uninstaller exit code: %d', [Code]));
+end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
@@ -96,6 +187,15 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DeleteData: Boolean;
 begin
+  if (CurUninstallStep = usPostUninstall) and PawnIOInstalled then
+  begin
+    if UninstallSilent then
+    begin
+      if HasParam('/REMOVEPAWNIO') then RemovePawnIO;
+    end
+    else if MsgBox(CustomMessage('RemovePawnIO'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      RemovePawnIO;
+  end;
   if CurUninstallStep = usPostUninstall then
   begin
     { Silent uninstall keeps data unless /DELETEDATA is given; interactive uninstall asks. }

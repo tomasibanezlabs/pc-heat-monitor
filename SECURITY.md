@@ -22,6 +22,8 @@ Only the latest release gets security fixes.
   anything that lets another user or a web page read or influence it.
 - The installer and uninstaller: permissions on `%ProgramData%\PcHeatMonitor` and the service setup.
 - The app: the update check, the report export, anything that runs or opens files.
+- The PawnIO driver download (installer checkbox and the app's **Install driver** button): the pinned
+  URL, the SHA-256 check and how the checked file is run.
 
 Bugs in LibreHardwareMonitor or PawnIO themselves belong to those projects, but tell us too if PC Heat
 Monitor is affected.
@@ -30,5 +32,22 @@ Monitor is affected.
 
 The service is read-only, has no network code, answers only one pipe that only the installing user and
 SYSTEM can open (network logons denied), validates every message, and never runs anything it receives.
-The app verifies the pipe belongs to the installed service before trusting it. Releases are built by a
+The app verifies the pipe belongs to the installed service before trusting it.
+
+**Network use for the PawnIO driver (since 0.2.0).** CPU temperature needs the PawnIO driver, which we may
+not redistribute. So the installer (a checkbox, ticked by default) and the app's **Install driver** button
+download it, and nothing else, at that moment:
+
+- Only from one pinned URL: the official release asset on `github.com/namazso/PawnIO.Setup` (version and
+  URL in `Directory.Build.props`).
+- The file's SHA-256 must equal the pinned value, or it is deleted unrun. It is written to a fresh folder
+  that only SYSTEM and Administrators can write to, and checked again while held open read-only, so it
+  can't be swapped before it runs (`-install -silent`).
+- It runs elevated only after the installer's or Windows' own administrator prompt. Nothing is sent: it's a
+  plain HTTPS GET with no identifiers.
+- It is skipped when PawnIO is already installed. Any failure (no internet, hash mismatch, installer error)
+  is reported and never breaks our install.
+- The **sensor service still has no network code**; the download is done by the app's elevated helper
+  (`PcHeatMonitor.exe --install-pawnio`), which exits when done.
+ Releases are built by a
 public workflow and list SHA-256 checksums: see [docs/VERIFY.md](docs/VERIFY.md).

@@ -11,6 +11,8 @@ if (Test-Path "$env:USERPROFILE\.dotnet\dotnet.exe") { $dotnet = "$env:USERPROFI
 [xml]$props = Get-Content (Join-Path $root 'Directory.Build.props')
 $pg = $props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1
 $version = $pg.Version; $name = $pg.Product; $repo = $pg.RepositoryUrl
+$pawn = $props.Project.PropertyGroup | Where-Object { $_.PawnIOVersion } | Select-Object -First 1
+if (-not $pawn) { throw 'PawnIOVersion missing from Directory.Build.props' }
 Write-Host "Building $name $version"
 
 $publish = Join-Path $root 'artifacts\publish\bin'
@@ -24,7 +26,7 @@ foreach ($proj in 'src\Monitor.Service\Monitor.Service.csproj', 'src\Monitor.App
 $iscc = ((& $dotnet msbuild (Join-Path $root 'installer\InstallerTools.csproj') -t:PrintIscc -nologo) | Select-String 'ISCC=').Line.Trim() -replace '^ISCC=', ''
 if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
 
-& $iscc /Q "/DAppVersion=$version" "/DAppName=$name" "/DRepoUrl=$repo" "/DPublishDir=$publish" (Join-Path $root 'installer\PcHeatMonitor.iss')
+& $iscc /Q "/DAppVersion=$version" "/DAppVersionNumeric=$($version -replace '-.*$', '')" "/DAppName=$name" "/DRepoUrl=$repo" "/DPawnIOVersion=$($pawn.PawnIOVersion)" "/DPublishDir=$publish" (Join-Path $root 'installer\PcHeatMonitor.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed' }
 
 $out = Join-Path $root 'artifacts\installer'

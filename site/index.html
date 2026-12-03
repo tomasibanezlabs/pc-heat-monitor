@@ -63,7 +63,7 @@
     <div class="cols">
       <div class="card"><h3 data-i18n="how.svc.t">A read-only sensor service</h3><p data-i18n="how.svc.d">Windows only lets administrator-level code read CPU, motherboard and drive sensors. So a small background service does that and nothing else: it reads sensors every second and keeps 30 days of history. The app you see runs as you, with no special rights.</p></div>
       <div class="card"><h3 data-i18n="how.ro.t">It never changes anything</h3><p data-i18n="how.ro.d">No fan speeds, clocks, voltages or power settings. The service has no network code and answers one private channel that only your account and Windows can open; it never runs anything it receives.</p></div>
-      <div class="card"><h3 data-i18n="how.drv.t">The PawnIO driver, for CPU temperatures</h3><p data-i18n="how.drv.d">CPU temperature sensors can only be read from kernel mode. PawnIO is a signed, open-source driver used by LibreHardwareMonitor and other tools. It isn't bundled: install it from pawnio.eu if you want CPU temperatures. Everything else works without it.</p></div>
+      <div class="card"><h3 data-i18n="how.drv.t">The PawnIO driver, for CPU temperatures</h3><p data-i18n="how.drv.d">CPU temperature sensors can only be read from kernel mode. PawnIO is a signed, open-source driver used by LibreHardwareMonitor and other tools. It isn't bundled: the installer (from 0.2.0) downloads the official release and checks its fingerprint, or you install it from pawnio.eu. Everything else works without it.</p></div>
       <div class="card"><h3 data-i18n="how.priv.t">Private by design</h3><p data-i18n="how.priv.d">No account, no telemetry, no ads. Your data stays on your PC. The only network request is "Check for updates" in About, and it runs only when you click it.</p></div>
     </div>
   </section>
@@ -82,7 +82,8 @@
   <section class="wrap" aria-labelledby="faq">
     <h2 id="faq" data-i18n="faq.title">Questions</h2>
     <details><summary data-i18n="q1">Is it free?</summary><p data-i18n="a1">Yes. Free, MIT-licensed and open source, with no ads, account or paid version.</p></details>
-    <details><summary data-i18n="q2">The CPU shows no temperature.</summary><p data-i18n="a2">Install the free PawnIO driver from pawnio.eu and restart. Windows needs it to read CPU sensors.</p></details>
+    <details><summary data-i18n="q2">The CPU shows no temperature.</summary><p data-i18n="a2">Install the free PawnIO driver and restart. From version 0.2.0 the installer offers it (ticked by default) and the dashboard has an Install driver button; it downloads the official release and checks its fingerprint. With 0.1.0, install it from pawnio.eu.</p></details>
+    <details><summary data-i18n="q7">Can PawnIO upset a game's anti-cheat?</summary><p data-i18n="a7">Some anti-cheat systems flag drivers that can read hardware, PawnIO included. If a game complains, uninstall PawnIO from Windows Settings → Apps; PC Heat Monitor keeps working without CPU temperature, and you can reinstall the driver later from the dashboard.</p></details>
     <details><summary data-i18n="q3">Will it slow my PC down or heat it up?</summary><p data-i18n="a3">No. Measured in the background: about 0.01 % CPU and around 60 MB of memory each for the app and the service.</p></details>
     <details><summary data-i18n="q4">Can it control my fans or overclock?</summary><p data-i18n="a4">No, on purpose. It's read-only: it tells you what's happening and what you can do.</p></details>
     <details><summary data-i18n="q5">How do I uninstall it?</summary><p data-i18n="a5">Windows Settings → Apps → PC Heat Monitor → Uninstall. It removes the service, the app and its startup entry, and asks whether to keep your history.</p></details>

@@ -30,6 +30,19 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Elevated helper, from the installer or the dashboard's [Install driver]: download the pinned PawnIO setup,
+        // check its SHA-256, run it silently. The exit code tells the caller what happened (PawnIOSetup.Exit*).
+        if (e.Args.Contains("--install-pawnio"))
+        {
+            var code = Drivers.PawnIOSetup.IsElevated()
+                ? Task.Run(() => Drivers.PawnIOSetup.CreateDefault().InstallAsync()).GetAwaiter().GetResult()
+                : Drivers.PawnIOSetup.ExitNotElevated;
+            // The sensor service opened its sensors without the driver: restart it so it can use it now.
+            if (code == Drivers.PawnIOSetup.ExitOk) Drivers.PawnIOSetup.RestartSensorService();
+            Shutdown(code);
+            return;
+        }
+
         // Called by the uninstaller: remove our notification registration and start-with-Windows entry, then exit.
         if (e.Args.Contains("--uninstall-cleanup"))
         {
@@ -58,7 +71,7 @@ public partial class App : Application
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        DispatcherUnhandledException += (_, ex) => { Log.Warn($"Unhandled: {ex.Exception}"); ex.Handled = true; };
+        CrashGuard.Install(this);
 
         Settings = AppSettings.Load();
         var i = Array.IndexOf(e.Args, "--lang");
@@ -157,6 +170,7 @@ public partial class App : Application
                 "settings" => new SettingsWindow(),
                 "about" => new AboutWindow(),
                 "welcome" => new WelcomeWindow(),
+                "crash" => new CrashWindow(),
                 _ => _dashboard = devSize is { } ds
                     ? new MainWindow(_connection, AlertCenter.History, TipsCenter) { Width = ds.Width, Height = ds.Height }
                     : new MainWindow(_connection, AlertCenter.History, TipsCenter) { Height = 1500 },
