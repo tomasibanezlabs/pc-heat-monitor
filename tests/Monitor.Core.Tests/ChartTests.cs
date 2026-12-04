@@ -64,7 +64,8 @@ public class ChartTests
         var points = new[] { new HistoryPoint(T0, 55, 61, 70, 30, HeatStatus.Fine) };
         var series = ChartScale.Series(points, ChartMetric.Temperature);
         Assert.Equal(61, series[0].Avg);
-        Assert.Equal("80°", ChartScale.AxisLabel(80, ChartMetric.Temperature, CultureInfo.InvariantCulture));
+        // Task 08: the axis names its unit ("80 °C" / "176 °F"), not a bare degree sign.
+        Assert.Equal($"80{Format.Nb}{Format.Unit}", ChartScale.AxisLabel(80, ChartMetric.Temperature, CultureInfo.InvariantCulture));
         var (lo, hi, _) = ChartScale.Axis([55, 70, 95], ChartMetric.Temperature);
         Assert.True(lo <= 55 && hi >= 95);
     }

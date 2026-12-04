@@ -34,4 +34,18 @@ public static class TipText
     public static string Why(Finding f) => Loc.T($"Tip.{f.RuleId}.Why");
     public static string Do(Finding f) => Loc.T($"Tip.{f.RuleId}.Do");
     public static string Safety(TipSafety s) => Loc.T($"Safety.{s}");
+
+    /// <summary>Simple view: a short title ("Claude Code warmed up your processor"); other rules keep their title.</summary>
+    public static string ShortTitle(Finding f) =>
+        f.RuleId == "WhoHeatedItUp" && f.TitleArgs is { Count: >= 2 } t
+            ? Loc.T("Tip.WhoHeatedItUp.Short", Ui.Friendly.Lower(f.Kind), Arg(t[1]))
+            : Title(f);
+
+    /// <summary>Simple view: one line ("Peak 88 °C for 21 s. Normal for a build or a game: nothing to do.").</summary>
+    public static string ShortLine(Finding f)
+    {
+        if (f.RuleId == "WhoHeatedItUp" && f.Evidence.FirstOrDefault(e => e.Key == "Episode") is { Args.Count: >= 2 } ep)
+            return Loc.T("Tip.WhoHeatedItUp.Line", Arg(ep.Args[1]), Arg(ep.Args[0]));
+        return Do(f);
+    }
 }

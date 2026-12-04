@@ -17,7 +17,7 @@ public static class Format
     /// <summary>Show temperatures in °F (setting). Everything inside the app stays in °C; only display converts.</summary>
     public static bool Fahrenheit { get; set; }
 
-    private static string Unit => Fahrenheit ? "°F" : "°C";
+    public static string Unit => Fahrenheit ? "°F" : "°C";
 
     /// <summary>A temperature (°C in, display unit out).</summary>
     public static double ToDisplay(double celsius) => Fahrenheit ? celsius * 9 / 5 + 32 : celsius;

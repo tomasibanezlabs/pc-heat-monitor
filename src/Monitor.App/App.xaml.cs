@@ -165,6 +165,8 @@ public partial class App : Application
                 Ui.ScreenFit.Override = devSize = new Size(dw, dh);
             var scaleAt = Array.IndexOf(e.Args, "--dev-scale");
             var scale = scaleAt >= 0 && scaleAt + 1 < e.Args.Length && double.TryParse(e.Args[scaleAt + 1], System.Globalization.CultureInfo.InvariantCulture, out var sc) ? sc : 1;
+            // --dev-detailed: render the Detailed view (in memory only; settings are not saved).
+            if (e.Args.Contains("--dev-detailed")) Settings.DetailedView = true;
             Window target = which switch
             {
                 "settings" => new SettingsWindow(),

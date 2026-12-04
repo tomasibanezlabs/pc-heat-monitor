@@ -52,6 +52,21 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
     public IReadOnlyList<SensorRow> Sensors { get => _sensors; private set => Set(ref _sensors, value); }
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
+    // Simple view (task 08): friendly name, model as a subtitle, a headroom bar and one plain line.
+    private string _friendlyTitle = "", _subtitle = "", _plainLine = "", _simpleStatusWord = "", _simpleNote = "";
+    private double _fraction;
+    private bool _hasBar;
+    public string FriendlyTitle { get => _friendlyTitle; private set => Set(ref _friendlyTitle, value); }
+    public string Subtitle { get => _subtitle; private set => Set(ref _subtitle, value); }
+    public string PlainLine { get => _plainLine; private set => Set(ref _plainLine, value); }
+    /// <summary>Pill text in Simple: never a grey "No reading" next to a part that's fine by design.</summary>
+    public string SimpleStatusWord { get => _simpleStatusWord; private set => Set(ref _simpleStatusWord, value); }
+    public string SimpleNote { get => _simpleNote; private set => Set(ref _simpleNote, value); }
+    /// <summary>Headroom bar: how close to its limit (0–1).</summary>
+    public double Fraction { get => _fraction; private set => Set(ref _fraction, value); }
+    public bool HasBar { get => _hasBar; private set => Set(ref _hasBar, value); }
+    public ComponentKind Kind { get; private set; }
+
     /// <summary>What a screen reader says for the card: kind, name, temperature and status word.</summary>
     public string AccessibleName => $"{KindLabel} {Title}: {Temperature}{(StatusWord.Length > 0 ? ", " + StatusWord : "")}";
 
@@ -105,6 +120,8 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
                 : "";
         }
 
+        UpdateSimple(s, c);
+
         if (c is not null)
         {
             var rows = c.Sensors
@@ -113,6 +130,45 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
                 .Select(x => new SensorRow(x.Name, Format.Sensor(x.Kind, x.Value))).ToList();
             if (!rows.SequenceEqual(Sensors)) Sensors = rows;
         }
+    }
+
+    private void UpdateSimple(ComponentStatus s, ComponentSnapshot? c)
+    {
+        Kind = s.Kind;
+        var integratedGpu = s.Kind == ComponentKind.Gpu && s.Temperature is null && DashboardViewModel.IsIntegratedGpu(c);
+        FriendlyTitle = Friendly.Title(s.Kind, s.ComponentId, s.Name);
+        Subtitle = integratedGpu ? $"{Loc.T("Part.Integrated")} · {s.Name}" : s.Kind == ComponentKind.Memory ? "" : s.Name;
+        SimpleNote = "";
+        SimpleStatusWord = Format.StatusWord(s.Status);
+
+        var limiting = s.LimitingLimit ?? s.Limit;
+        var fraction = Friendly.Fraction(s.LimitingTemperature ?? s.Temperature, limiting?.Warning);
+        if (s.Kind == ComponentKind.Memory && s.Temperature is null && s.Load is { } load)
+        {
+            // RAM: how full it is; the pill says how that feels.
+            fraction = Math.Clamp(load / 100, 0.02, 1);
+            var busy = load >= 85;
+            PlainLine = Loc.T(busy ? "Plain.MemoryBusy" : "Plain.MemoryFine");
+            SimpleStatusWord = Format.StatusWord(busy ? HeatStatus.Warm : HeatStatus.Fine);
+            StatusBrush = Format.StatusBrush(busy ? HeatStatus.Warm : HeatStatus.Fine);
+        }
+        else if (integratedGpu)
+        {
+            // Integrated graphics have no sensor of their own by design: not broken, so no grey pill.
+            SimpleStatusWord = "";
+            PlainLine = "";
+            SimpleNote = Loc.T("Simple.IntegratedGpu");
+        }
+        else if (s.Status == HeatStatus.Unknown && s.Temperature is not null)
+        {
+            // A temperature without a limit (motherboard): an "Info" pill and a plain reason.
+            SimpleStatusWord = Loc.T("Status.Info");
+            PlainLine = Loc.T("Plain.NoLimit");
+        }
+        else PlainLine = Friendly.Line(s.Status);
+
+        HasBar = fraction is not null;
+        Fraction = fraction ?? 0;
     }
 }
 
@@ -213,6 +269,26 @@ public sealed partial class DashboardViewModel : ObservableObject
     public void SetFeedback(AlertRowViewModel row, Alerts.AlertFeedback feedback) => _alerts.SetFeedback(row.Id, feedback);
 
     public ObservableCollection<ComponentCardViewModel> Cards { get; } = [];
+
+    // Simple (default) / Detailed view, remembered in settings (task 08).
+    private bool _isSimple = !(CurrentSettings?.DetailedView ?? false);
+    public bool IsSimple
+    {
+        get => _isSimple;
+        set
+        {
+            if (!Set(ref _isSimple, value)) return;
+            Raise(nameof(IsDetailed));
+            if (CurrentSettings is { } s) { s.DetailedView = !value; s.Save(); }
+            UpdateHistoryTitle();
+        }
+    }
+    public bool IsDetailed { get => !IsSimple; set => IsSimple = !value; }
+
+    private string _subSummary = "";
+    /// <summary>One plain sentence under the headline: the hottest part and what to do.</summary>
+    public string SubSummary { get => _subSummary; private set => Set(ref _subSummary, value); }
+
     public string Summary { get => _summary; private set => Set(ref _summary, value); }
     public Brush SummaryBrush { get => _summaryBrush; private set => Set(ref _summaryBrush, value); }
     public Banner Banner { get => _banner; private set { if (Set(ref _banner, value)) Raise(nameof(ShowCards)); } }
@@ -232,7 +308,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     public HistoryRange Range
     {
         get => _range;
-        set { if (Set(ref _range, value)) _ = LoadHistoryAsync(); }
+        set { if (Set(ref _range, value)) { UpdateHistoryTitle(); _ = LoadHistoryAsync(); } }
     }
 
     public ComponentCardViewModel? Selected
@@ -289,6 +365,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             SummaryBrush = Format.StatusBrush(HeatStatus.Unknown);
         }
         else { Summary = SummaryFor(worst); SummaryBrush = Format.StatusBrush(worst.Status); }
+        SubSummary = worst is null ? "" : Friendly.SubSummary(worst);
         // The missing-CPU-driver warning has its own calm card with an [Install driver] button (task 07).
         const string driverWarning = "CpuTemperatureUnavailable";
         UpdateDriverState(payload.Service.Warnings.Contains(driverWarning));
@@ -296,11 +373,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         NotificationsOff = ShowNotificationsOff(_alertsEnabled(), Alerts.ToastNotifier.NotificationsBlocked, _bannerHidden());
 
         Selected ??= Cards.FirstOrDefault(c => c.Limit is not null) ?? Cards.FirstOrDefault();
-        if (Selected is not null)
-        {
-            HistoryMetric = MetricFor(Selected);
-            HistoryTitle = Loc.T(HistoryMetric == Ui.ChartMetric.Percent ? "History.ForUse" : "History.For", Selected.Title);
-        }
+        UpdateHistoryTitle();
 
         var now = payload.Snapshot.Timestamp;
         // History refresh cadence: every 5 s for the hour view, every minute otherwise.
@@ -351,6 +424,17 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     /// <summary>Integrated graphics: a small memory carve-out (dedicated cards have 2 GB or more).</summary>
     internal static bool IsIntegratedGpu(ComponentSnapshot? c) => c?.Get(SensorRole.GpuVramTotal) is { } vram && vram < 2048;
+
+    /// <summary>Detailed: "History: AMD Ryzen…". Simple: "Processor temperature, last hour".</summary>
+    private void UpdateHistoryTitle()
+    {
+        if (Selected is null) return;
+        HistoryMetric = MetricFor(Selected);
+        var percent = HistoryMetric == Ui.ChartMetric.Percent;
+        HistoryTitle = IsSimple
+            ? Loc.T(percent ? "History.SimpleUse" : "History.Simple", Friendly.Short(Selected.Kind), Loc.T($"History.Last.{Range}"))
+            : Loc.T(percent ? "History.ForUse" : "History.For", Selected.Title);
+    }
 
     /// <summary>Temperature when the part has one; otherwise use in % (memory, or a CPU without its driver).</summary>
     internal static Ui.ChartMetric MetricFor(ComponentCardViewModel card) =>

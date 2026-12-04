@@ -296,14 +296,22 @@ public sealed class WhoHeatedItUpRule : ITipRule
 {
     public string Id => "WhoHeatedItUp";
 
+    /// <summary>PC Heat Monitor's own app and service ("PcHeatMonitor.exe", "PcHeatMonitor.Service.exe", "PC Heat Monitor").</summary>
+    internal static bool IsOwnProcess(string name) =>
+        name.StartsWith("PcHeatMonitor", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("PC Heat Monitor", StringComparison.OrdinalIgnoreCase);
+
     public IEnumerable<Finding> Evaluate(RuleContext c, TipSettings s)
     {
         var latest = c.Episodes.Where(e => (c.Now - e.End).TotalHours <= 24 && e.TopPrograms is { Count: > 0 })
             .GroupBy(e => e.ComponentId).Select(g => g.OrderByDescending(e => e.End).First());
         foreach (var e in latest)
         {
+            // Never blame ourselves: drop the monitor's own processes, and a "program" that is only the monitor.
             var programs = e.TopPrograms!
                 .Where(p => (e.Kind == ComponentKind.Gpu ? p.GpuPercent ?? p.CpuPercent : p.CpuPercent) >= s.WhoMinSharePercent)
+                .Select(p => p with { Processes = [.. p.Processes.Where(x => !IsOwnProcess(x))] })
+                .Where(p => p.Processes.Count > 0 && !IsOwnProcess(p.Program))
                 .Take(3).ToList();
             if (programs.Count == 0) continue;
             var evidence = new List<EvidenceItem> { new("Episode", [Sec(e.Duration.TotalSeconds), C(e.PeakTemperature)]) };

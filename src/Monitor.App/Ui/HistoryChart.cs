@@ -33,7 +33,14 @@ public static class ChartScale
 
     /// <summary>A y-axis label in the chart's unit.</summary>
     public static string AxisLabel(double v, ChartMetric metric, IFormatProvider culture) =>
-        v.ToString("0", culture) + (metric == ChartMetric.Percent ? "%" : "°");
+        v.ToString("0", culture) + (metric == ChartMetric.Percent ? "%" : Format.Nb + Format.Unit);
+
+    /// <summary>Gaps wide enough to label "Monitor was off": (start x, end x) between drawn segments, in pixels.</summary>
+    public static IEnumerable<(double From, double To)> LabelledGaps(IReadOnlyList<(double First, double Last)> segments, double minWidth)
+    {
+        for (var i = 1; i < segments.Count; i++)
+            if (segments[i].First - segments[i - 1].Last >= minWidth) yield return (segments[i - 1].Last, segments[i].First);
+    }
 }
 
 /// <summary>
@@ -61,7 +68,7 @@ public sealed class HistoryChart : FrameworkElement
     /// <summary>Right edge of the time axis (the service's "now").</summary>
     public DateTimeOffset End { get => (DateTimeOffset)GetValue(EndProperty); set => SetValue(EndProperty, value); }
 
-    private const double PadLeft = 46, PadRight = 10, PadTop = 10, PadBottom = 24;
+    private const double PadLeft = 54, PadRight = 10, PadTop = 10, PadBottom = 24;
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -142,6 +149,15 @@ public sealed class HistoryChart : FrameworkElement
             line.Freeze();
             dc.DrawGeometry(null, linePen, line);
             if (seg.Count == 1) dc.DrawEllipse(accent, null, new Point(X(seg[0].Time), Y(seg[0].Avg!.Value)), 2.5, 2.5);
+        }
+
+        // Gaps (service stopped, PC off or asleep): say so instead of leaving an unexplained hole.
+        var spans = segments.Select(sg => (X(sg[0].Time), X(sg[^1].Time))).ToList();
+        foreach (var (from, to) in ChartScale.LabelledGaps(spans, 90))
+        {
+            var ft = Label(Loc.T("History.Gap"), muted);
+            if (ft.Width + 8 <= to - from)
+                dc.DrawText(ft, new Point(from + (to - from - ft.Width) / 2, plot.Bottom - ft.Height - 4));
         }
 
         if (metric == ChartMetric.Temperature && Limit is { } limit && limitDisplay is { } limitY)

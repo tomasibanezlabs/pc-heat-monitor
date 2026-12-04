@@ -12,10 +12,13 @@ namespace PcHeatMonitor.App.ViewModels;
 /// <summary>One tip in the dashboard: what, why, the evidence (with a mini graph), what to do and how safe that is.</summary>
 public sealed record TipRowViewModel(
     string Key, string Title, string Why, string Evidence, string Do, string Safety, Brush SafetyBrush, Brush SeverityBrush,
-    string When, IReadOnlyList<double>? Series, bool Useful, bool NotRight, bool IsCurrent);
+    string When, IReadOnlyList<double>? Series, bool Useful, bool NotRight, bool IsCurrent,
+    string ShortTitle = "", string ShortLine = "");
 
-/// <summary>One row of "Most stressed": rank, part, score (and a bar relative to the top one), and the reasons.</summary>
-public sealed record StressRowViewModel(string Rank, string Name, string Score, double Bar, string Reasons, Brush Brush);
+/// <summary>One row of "Most stressed": rank, part, score (and a bar relative to the top one), and the reasons.
+/// Simple view shows <see cref="Level"/> in words; the score and the explanation are in the tooltip.</summary>
+public sealed record StressRowViewModel(string Rank, string Name, string Score, double Bar, string Reasons, Brush Brush,
+    string Level = "", string SimpleName = "", string Help = "");
 
 public sealed partial class DashboardViewModel
 {
@@ -90,7 +93,7 @@ public sealed partial class DashboardViewModel
         return new TipRowViewModel(f.Key, TipText.Title(f), TipText.Why(f),
             string.Join("\n", f.Evidence.Select(e => "• " + TipText.Evidence(e))), TipText.Do(f), TipText.Safety(f.Safety),
             Format.StatusBrush(safety), Format.StatusBrush(severity), when, f.Series,
-            fb == TipFeedback.Useful, fb == TipFeedback.NotRight, current);
+            fb == TipFeedback.Useful, fb == TipFeedback.NotRight, current, TipText.ShortTitle(f), TipText.ShortLine(f));
     }
 
     /// <summary>"Most stressed" over the chosen range, from the service's history and episodes.</summary>
@@ -118,10 +121,16 @@ public sealed partial class DashboardViewModel
             if (range != StressRange) return;   // the user switched range meanwhile
             var top = Math.Max(1, ranked.FirstOrDefault()?.Score ?? 1);
             var c = Loc.Instance.Culture;
-            StressRows = ranked.Select((e, i) => new StressRowViewModel(
-                (i + 1).ToString(c), e.Name, Loc.T("Stress.Score", e.Score.ToString("0.#", c)), Math.Max(0.02, e.Score / top),
-                string.Join("  ·  ", e.Reasons.Select(TipText.Evidence)),
-                Format.StatusBrush(p.Statuses.FirstOrDefault(s => s.ComponentId == e.ComponentId)?.Status ?? HeatStatus.Unknown))).ToList();
+            StressRows = ranked.Select((e, i) =>
+            {
+                var st = p.Statuses.FirstOrDefault(s => s.ComponentId == e.ComponentId);
+                var score = Loc.T("Stress.Score", e.Score.ToString("0.#", c));
+                var reasons = string.Join("  ·  ", e.Reasons.Select(TipText.Evidence));
+                return new StressRowViewModel((i + 1).ToString(c), e.Name, score, Math.Max(0.02, e.Score / top), reasons,
+                    Format.StatusBrush(st?.Status ?? HeatStatus.Unknown), Friendly.StressLevel(e.Score),
+                    st is null ? e.Name : Friendly.Title(st.Kind, st.ComponentId, st.Name),
+                    $"{Loc.T("Stress.Help", Loc.T("Stress.Explain"))}\n{score} · {reasons}");
+            }).ToList();
         }
         catch (ServiceUnavailableException) { }
     }

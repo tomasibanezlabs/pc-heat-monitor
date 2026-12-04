@@ -128,7 +128,43 @@
                     <Button Style="{StaticResource CardButton}" Click="Card_Click" Tag="{Binding}"
                             ToolTip="{l:Tr Card.ShowHistory}"
                             AutomationProperties.Name="{Binding AccessibleName}">
-                        <StackPanel>
+                        <Grid>
+                        <!-- Simple (task 08): friendly name, model as a subtitle, number + pill, headroom bar, one plain line. -->
+                        <StackPanel Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding FriendlyTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Subtitle}"
+                                       Visibility="{Binding Subtitle, Converter={StaticResource NotEmptyVis}}" />
+                            <DockPanel Margin="0,8,0,0">
+                                <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Padding="10,3" Background="#1AFFFFFF"
+                                        Visibility="{Binding SimpleStatusWord, Converter={StaticResource NotEmptyVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding SimpleStatusWord}" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="{Binding Temperature}" FontSize="34" FontWeight="SemiBold" />
+                            </DockPanel>
+                            <Border Height="6" CornerRadius="3" Background="{StaticResource Border}" Margin="0,8,0,0"
+                                    Visibility="{Binding HasBar, Converter={StaticResource BoolVis}}">
+                                <Border HorizontalAlignment="Left" CornerRadius="3" Background="{Binding StatusBrush}">
+                                    <Border.Width>
+                                        <MultiBinding Converter="{StaticResource Fraction}">
+                                            <Binding Path="Fraction" />
+                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                        </MultiBinding>
+                                    </Border.Width>
+                                </Border>
+                            </Border>
+                            <TextBlock Text="{Binding PlainLine}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding PlainLine, Converter={StaticResource NotEmptyVis}}" />
+                            <TextBlock Text="{Binding SimpleNote}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding SimpleNote, Converter={StaticResource NotEmptyVis}}" />
+                            <TextBlock Text="{Binding Metrics}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding SimpleNote, Converter={StaticResource NotEmptyVis}}" />
+                        </StackPanel>
+                        <!-- Detailed: every number, as before. -->
+                        <StackPanel Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{StaticResource Muted}" FontSize="12" Margin="8,2,0,0" />
                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
@@ -152,9 +188,31 @@
                             <TextBlock Text="{Binding Note}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{Binding StatusBrush}"
                                        Visibility="{Binding Note, Converter={StaticResource NotEmptyVis}}" />
                         </StackPanel>
+                        </Grid>
                     </Button>
                     <StackPanel Margin="18,0,18,12">
                         <ToggleButton x:Name="DetailsToggle" Style="{StaticResource TextToggle}" Content="{l:Tr Details.Show}" FontSize="12" HorizontalAlignment="Left" />
+                        <!-- Simple keeps the numbers one click away: headroom, load, GHz, W, fan. -->
+                        <StackPanel Margin="0,6,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsChecked, ElementName=DetailsToggle}" Value="True" />
+                                                <Condition Binding="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="{Binding Headroom}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                                       Visibility="{Binding Headroom, Converter={StaticResource NotEmptyVis}}" />
+                            <TextBlock Text="{Binding Metrics}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,4"
+                                       Visibility="{Binding Metrics, Converter={StaticResource NotEmptyVis}}" />
+                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Sensors}" Margin="0,6,0,0"
                                       Visibility="{Binding IsChecked, ElementName=DetailsToggle, Converter={StaticResource BoolVis}}">
                             <ItemsControl.ItemTemplate>
@@ -192,12 +250,24 @@
 
         <!-- Header: what matters right now, first. -->
         <StackPanel Grid.Row="0">
-            <TextBlock x:Name="ProductName" FontSize="13" Foreground="{StaticResource Muted}" />
+            <DockPanel>
+                <!-- Simple (default) / Detailed (every number), remembered in settings. -->
+                <Border DockPanel.Dock="Right" CornerRadius="8" BorderBrush="{StaticResource Border}" BorderThickness="1" Padding="2"
+                        AutomationProperties.Name="{l:Tr View.Switch}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Segment}" GroupName="View" Content="{l:Tr View.Simple}" IsChecked="{Binding IsSimple}" />
+                        <RadioButton Style="{StaticResource Segment}" GroupName="View" Content="{l:Tr View.Detailed}" IsChecked="{Binding IsDetailed}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="ProductName" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+            </DockPanel>
             <DockPanel Margin="0,2,0,0">
                 <Ellipse Width="12" Height="12" Fill="{Binding SummaryBrush}" VerticalAlignment="Top" Margin="0,11,10,0"
                          Visibility="{Binding Summary, Converter={StaticResource NotEmptyVis}}" />
                 <TextBlock Text="{Binding Summary}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
             </DockPanel>
+            <TextBlock Text="{Binding SubSummary}" FontSize="15" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,2,0,0"
+                       Visibility="{Binding SubSummary, Converter={StaticResource NotEmptyVis}}" />
         </StackPanel>
 
         <ScrollViewer x:Name="MainScroll" Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -310,8 +380,34 @@
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Foreground="{StaticResource Muted}" Margin="12,2,0,0" />
                                                     <Ellipse Width="9" Height="9" Fill="{Binding SeverityBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding ShortTitle}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                                                    </Grid>
                                                 </DockPanel>
+                                                <!-- Simple: one line, the evidence behind "Why? ▸". -->
+                                                <StackPanel Margin="18,6,0,0"
+                                                            Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                                                    <TextBlock Text="{Binding ShortLine}" TextWrapping="Wrap" />
+                                                    <ToggleButton x:Name="WhyToggle" Style="{StaticResource TextToggle}" Content="{l:Tr Tips.WhyToggle}" FontSize="12"
+                                                                  HorizontalAlignment="Left" Margin="0,6,0,0" />
+                                                </StackPanel>
+                                                <StackPanel>
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=WhyToggle}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
                                                 <TextBlock Text="{Binding Why}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="18,6,0,0" />
                                                 <DockPanel Margin="18,8,0,0">
                                                     <ui:Sparkline DockPanel.Dock="Right" Width="150" Height="38" Margin="14,0,0,0" VerticalAlignment="Top"
@@ -327,6 +423,7 @@
                                                         <Run Text="{Binding [Tips.WhatToDo], Source={x:Static l:Loc.Instance}, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Do, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </DockPanel>
+                                                </StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="12,8,0,0" AutomationProperties.Name="{l:Tr Tips.Feedback}">
                                                     <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding Useful, Mode=OneWay}"
                                                                   Click="TipUseful_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.Useful}">
@@ -356,6 +453,24 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Order (task 08): cards, tips, hot episodes, history, most stressed. -->
+                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Episodes.Title}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:Tr Episodes.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                                       Visibility="{Binding NoEpisodes, Converter={StaticResource BoolVis}}" />
+                            <ItemsControl ItemsSource="{Binding Episodes}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,3">
+                                            <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Text}" FontSize="13" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
                         <StackPanel>
                             <DockPanel>
@@ -389,7 +504,8 @@
                                 <TextBlock Text="{l:Tr Stress.Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{l:Tr Stress.Title}" />
                             </DockPanel>
                             <!-- How the score works: always visible, ranked or not. -->
-                            <TextBlock Text="{l:Tr Stress.Explain}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{l:Tr Stress.Explain}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}" />
                             <TextBlock Text="{l:Tr Stress.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding NoStress, Converter={StaticResource BoolVis}}" />
                             <ItemsControl ItemsSource="{Binding StressRows}" Margin="0,8,0,0" Focusable="False">
@@ -402,7 +518,16 @@
                                                 <ColumnDefinition Width="160" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Rank}" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
-                                            <StackPanel Grid.Column="1">
+                                            <!-- Simple: friendly name + "A little stressed"; the score and how it's measured in the tooltip. -->
+                                            <StackPanel Grid.Column="1" ToolTip="{Binding Help}"
+                                                        Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                                                <TextBlock Text="{Binding SimpleName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0">
+                                                    <Run Text="{Binding Level, Mode=OneWay}" /><Run Text="  ⓘ" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1"
+                                                        Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding Reasons}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -417,7 +542,8 @@
                                                         </Border.Width>
                                                     </Border>
                                                 </Border>
-                                                <TextBlock Text="{Binding Score}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                                                <TextBlock Text="{Binding Score}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,3,0,0"
+                                                           Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
                                             </StackPanel>
                                         </Grid>
                                     </DataTemplate>
@@ -426,23 +552,6 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,6">
-                        <StackPanel>
-                            <TextBlock Text="{l:Tr Episodes.Title}" FontWeight="SemiBold" />
-                            <TextBlock Text="{l:Tr Episodes.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
-                                       Visibility="{Binding NoEpisodes, Converter={StaticResource BoolVis}}" />
-                            <ItemsControl ItemsSource="{Binding Episodes}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,3">
-                                            <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                            <TextBlock Text="{Binding Text}" FontSize="13" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
 
                 <!-- Alert history: shown even when the service is down (alerts are stored by the app). -->
