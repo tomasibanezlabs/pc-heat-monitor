@@ -341,5 +341,10 @@
   "History.Last.Hour": "última hora",
   "History.Last.Day": "últimas 24 horas",
   "History.Last.Week": "últimos 7 días",
-  "History.Gap": "El monitor estaba apagado"
+  "History.Gap": "El monitor estaba apagado",
+  "Link.HelpFaq": "Ayuda y preguntas",
+  "Link.Website": "Sitio web",
+  "Link.Faq": "Preguntas frecuentes",
+  "Link.LearnMore": "Conocé más en el sitio web",
+  "Link.DriverFaq": "Más sobre el driver en el sitio web"
 }

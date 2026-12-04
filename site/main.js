@@ -49,6 +49,8 @@
     "a1": "Sí. Gratis, con licencia MIT y de código abierto, sin publicidad, cuenta ni versión paga.",
     "q2": "El procesador no muestra temperatura.",
     "a2": "Instalá el driver gratuito PawnIO y reiniciá. Desde la versión 0.2.0 el instalador lo ofrece (marcado por defecto) y el panel tiene un botón Instalar driver; descarga la versión oficial y verifica su huella. Con la 0.1.0, instalalo desde pawnio.eu.",
+    "q8": "¿Por qué necesita un driver?",
+    "a8": "Windows solo deja leer los sensores de temperatura del procesador desde el modo kernel. PawnIO es un driver chico, firmado y de código abierto que hace solo eso, en modo lectura; también lo usan LibreHardwareMonitor y otras herramientas. Es opcional: sin él funciona todo menos la temperatura de la CPU.",
     "q7": "¿PawnIO puede molestar al antitrampas de un juego?",
     "a7": "Algunos antitrampas marcan drivers que pueden leer el hardware, PawnIO incluido. Si un juego se queja, desinstalá PawnIO desde Configuración de Windows → Aplicaciones; PC Heat Monitor sigue funcionando sin la temperatura de la CPU, y podés reinstalar el driver después desde el panel.",
     "q3": "¿Hace más lenta o calienta la PC?",
@@ -86,7 +88,9 @@
 
   var saved = null;
   try { saved = localStorage.getItem("lang"); } catch (e) { /* storage blocked: fine */ }
-  var initial = saved || ((navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en");
+  // ?lang=es (links from the Spanish app) wins over the saved choice and the browser language.
+  var fromUrl = (/[?&]lang=(en|es)/.exec(location.search) || [])[1];
+  var initial = fromUrl || saved || ((navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en");
   if (initial === "es") apply("es");
   document.querySelectorAll(".lang button").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -95,6 +99,12 @@
       try { localStorage.setItem("lang", l); } catch (e) { /* ignore */ }
     });
   });
+
+  // A link to one answer (#faq-driver) opens it.
+  if (location.hash.length > 1) {
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.tagName === "DETAILS") { target.open = true; target.scrollIntoView(); }
+  }
 
   // Release facts (version, size, SHA-256) live in release.json, updated with each release.
   fetch("release.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {

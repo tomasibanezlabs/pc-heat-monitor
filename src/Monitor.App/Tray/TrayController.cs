@@ -38,6 +38,8 @@ public sealed class TrayController : IDisposable
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Tray.Settings", () => SettingsRequested?.Invoke()));
         menu.Items.Add(Item("Tray.About", () => AboutRequested?.Invoke()));
+        menu.Items.Add(Item("Link.HelpFaq", () => WebLinks.Open(WebLink.Faq)));
+        menu.Items.Add(Item("Link.Website", () => WebLinks.Open(WebLink.Website)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Tray.Quit", () => QuitRequested?.Invoke()));
         menu.Opened += (_, _) => RefreshPauseItem();

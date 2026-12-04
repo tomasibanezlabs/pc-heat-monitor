@@ -86,6 +86,10 @@ public partial class MainWindow : Window
 
     private void OpenLogs_Click(object sender, RoutedEventArgs e) => App.OpenLogsFolder();
 
+    private void HelpFaq_Click(object sender, RoutedEventArgs e) => Ui.WebLinks.Open(Ui.WebLink.Faq);
+
+    private void DriverFaq_Click(object sender, RoutedEventArgs e) => Ui.WebLinks.Open(Ui.WebLink.DriverFaq);
+
     /// <summary>
     /// Closing really closes the window (the app keeps running in the tray): a hidden WPF window keeps its
     /// whole visual tree in memory (~50 MB measured). The app creates a new one when it's opened again.

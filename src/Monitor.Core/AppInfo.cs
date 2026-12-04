@@ -20,6 +20,9 @@ public static class AppInfo
 
     public static string RepositoryUrl { get; } = Metadata("RepositoryUrl");
 
+    /// <summary>The project website (help and FAQ). Opened only in the default browser, never fetched by the app.</summary>
+    public static string WebsiteUrl { get; } = Metadata("WebsiteUrl");
+
     /// <summary>The pinned PawnIO driver installer: version, download URL and SHA-256 (Directory.Build.props).</summary>
     public static (string Version, string Url, string Sha256) PawnIO { get; } =
         (Metadata("PawnIOVersion"), Metadata("PawnIOUrl"), Metadata("PawnIOSha256"));

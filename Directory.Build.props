@@ -7,6 +7,7 @@
   <PropertyGroup>
     <Product>PC Heat Monitor</Product>
     <Version>0.2.0-beta.3</Version>
+    <WebsiteUrl>https://pcheatmonitor.netlify.app</WebsiteUrl>
     <RepositoryUrl>https://github.com/tomasibanezlabs/pc-heat-monitor</RepositoryUrl>
     <Company>PC Heat Monitor contributors</Company>
     <Copyright>Copyright (c) PC Heat Monitor contributors. MIT License.</Copyright>
@@ -35,9 +36,10 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
 
-  <!-- Expose the repository URL to code (read by AppInfo). -->
+  <!-- Expose the repository and website URLs to code (read by AppInfo). -->
   <ItemGroup>
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
+    <AssemblyMetadata Include="WebsiteUrl" Value="$(WebsiteUrl)" />
     <AssemblyMetadata Include="PawnIOVersion" Value="$(PawnIOVersion)" />
     <AssemblyMetadata Include="PawnIOUrl" Value="$(PawnIOUrl)" />
     <AssemblyMetadata Include="PawnIOSha256" Value="$(PawnIOSha256)" />

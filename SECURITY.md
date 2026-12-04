@@ -49,5 +49,10 @@ download it, and nothing else, at that moment:
   is reported and never breaks our install.
 - The **sensor service still has no network code**; the download is done by the app's elevated helper
   (`PcHeatMonitor.exe --install-pawnio`), which exits when done.
+
+**Website links (since 0.2.0-beta.3).** "Help & FAQ", "Website", "Learn more" and the driver's "More on the
+website" open the project site in your default browser; the app itself makes no request. The URLs come only
+from a hard-coded list (`WebLinks`, built on `WebsiteUrl` in `Directory.Build.props`): never from settings,
+files or the service's pipe. A test fails if any other site address appears in the app's code.
  Releases are built by a
 public workflow and list SHA-256 checksums: see [docs/VERIFY.md](docs/VERIFY.md).

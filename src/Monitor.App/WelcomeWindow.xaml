@@ -40,8 +40,12 @@
             <TextBlock Text="{l:Tr Welcome.Tray}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource Muted}" />
         </Border>
 
-        <Button Content="{l:Tr Welcome.Start}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,22,0,0"
-                IsDefault="True" IsCancel="True" Click="Start_Click" />
+        <DockPanel Margin="0,22,0,0">
+            <Button DockPanel.Dock="Right" Content="{l:Tr Welcome.Start}" Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" IsCancel="True" Click="Start_Click" />
+            <Button Content="{l:Tr Link.LearnMore}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Click="LearnMore_Click" />
+        </DockPanel>
     </StackPanel>
     </ScrollViewer>
 </Window>

@@ -17,5 +17,7 @@ public partial class WelcomeWindow : Window
     private void PawnIO_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo("https://pawnio.eu") { UseShellExecute = true });
 
+    private void LearnMore_Click(object sender, RoutedEventArgs e) => Ui.WebLinks.Open(Ui.WebLink.Website);
+
     private void Start_Click(object sender, RoutedEventArgs e) => Close();
 }

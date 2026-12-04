@@ -341,5 +341,10 @@
   "History.Last.Hour": "last hour",
   "History.Last.Day": "last 24 hours",
   "History.Last.Week": "last 7 days",
-  "History.Gap": "Monitor was off"
+  "History.Gap": "Monitor was off",
+  "Link.HelpFaq": "Help & FAQ",
+  "Link.Website": "Website",
+  "Link.Faq": "Frequently asked questions",
+  "Link.LearnMore": "Learn more on the website",
+  "Link.DriverFaq": "More about the driver on the website"
 }

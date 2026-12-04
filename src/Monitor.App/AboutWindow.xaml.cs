@@ -49,6 +49,10 @@ public partial class AboutWindow : Window
         if (_releaseUrl is not null) Process.Start(new ProcessStartInfo(_releaseUrl) { UseShellExecute = true });
     }
 
+    private void Website_Click(object sender, RoutedEventArgs e) => Ui.WebLinks.Open(Ui.WebLink.Website);
+
+    private void Faq_Click(object sender, RoutedEventArgs e) => Ui.WebLinks.Open(Ui.WebLink.Faq);
+
     private void Project_Click(object sender, RoutedEventArgs e)
     {
         if (UpdateChecker.Repository() is not null) Process.Start(new ProcessStartInfo(AppInfo.RepositoryUrl) { UseShellExecute = true });
