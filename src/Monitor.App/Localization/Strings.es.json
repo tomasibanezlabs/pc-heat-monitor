@@ -21,6 +21,7 @@
   "Common.Close": "Cerrar",
   "Privacy.Short": "Privada: sin cuenta, sin telemetría. Nada sale de esta PC.",
   "Summary.AllFine": "Todo funciona fresco.",
+  "Summary.Warm": "Todo bien. {0}: {1} ({2}).",
   "Summary.Partial": "Monitoreo parcial: no hay temperatura de {0}. Nada más se ve caliente.",
   "Summary.Problem": "{0}: {1} ({2})",
   "Summary.NoReadings": "Esperando lecturas de temperatura.",

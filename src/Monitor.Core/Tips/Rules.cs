@@ -74,7 +74,7 @@ public sealed class ThrottlingRule : ITipRule
                                      .GroupBy(e => e.ComponentId).Select(g => g.OrderByDescending(e => e.End).First()))
         {
             yield return new Finding(Id, e.ComponentId, e.Kind, TipSeverity.Warning, TipSafety.SafeForAnyone, e.Start, e.End,
-                [new("ThrottleEpisode", [Min(e.ThrottledSeconds / 60.0), Min(e.Duration.TotalMinutes), C(e.PeakTemperature)])],
+                [new("ThrottleEpisode", [Sec(e.ThrottledSeconds), Sec(e.Duration.TotalSeconds), C(e.PeakTemperature)])],
                 [T(e.ComponentName)]);
         }
     }
@@ -306,7 +306,7 @@ public sealed class WhoHeatedItUpRule : ITipRule
                 .Where(p => (e.Kind == ComponentKind.Gpu ? p.GpuPercent ?? p.CpuPercent : p.CpuPercent) >= s.WhoMinSharePercent)
                 .Take(3).ToList();
             if (programs.Count == 0) continue;
-            var evidence = new List<EvidenceItem> { new("Episode", [Min(e.Duration.TotalMinutes), C(e.PeakTemperature)]) };
+            var evidence = new List<EvidenceItem> { new("Episode", [Sec(e.Duration.TotalSeconds), C(e.PeakTemperature)]) };
             foreach (var p in programs)
                 evidence.Add(new("ProgramShare", [T(p.Program), Pct(e.Kind == ComponentKind.Gpu ? p.GpuPercent ?? p.CpuPercent : p.CpuPercent),
                     T(string.Join(", ", p.Processes.Take(4)))]));

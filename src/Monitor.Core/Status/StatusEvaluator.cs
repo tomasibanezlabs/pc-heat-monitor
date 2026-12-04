@@ -119,7 +119,8 @@ public sealed class StatusEvaluator(StatusThresholds? thresholds = null)
         ComponentKind.Gpu => (c.Get(SensorRole.GpuLoad), c.Get(SensorRole.GpuCoreClock), c.Get(SensorRole.GpuPower), c.Get(SensorRole.GpuFan)),
         ComponentKind.Storage => (c.Get(SensorRole.StorageActivity), null, null, null),
         ComponentKind.Memory => (c.Get(SensorRole.MemoryLoad), null, null, null),
-        ComponentKind.Motherboard => (null, null, null, c.Get(SensorRole.CaseFan)),
+        // Boards list every fan header, most of them empty (0 RPM): show the fastest one, not the first.
+        ComponentKind.Motherboard => (null, null, null, Max(c.All(SensorRole.CaseFan))),
         _ => (null, null, null, null),
     };
 
@@ -130,6 +131,13 @@ public sealed class StatusEvaluator(StatusThresholds? thresholds = null)
     /// </summary>
     private static bool IsDesignedToRunAtLimit(ComponentSnapshot c) =>
         c.Kind == ComponentKind.Cpu && c.Name.Contains("Ryzen", StringComparison.OrdinalIgnoreCase);
+
+    private static double? Max(IEnumerable<double> values)
+    {
+        double? max = null;
+        foreach (var v in values) if (max is null || v > max) max = v;
+        return max;
+    }
 
     private static double? Avg(IEnumerable<double> values)
     {

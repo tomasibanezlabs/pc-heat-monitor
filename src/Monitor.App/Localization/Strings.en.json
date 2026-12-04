@@ -21,6 +21,7 @@
   "Common.Close": "Close",
   "Privacy.Short": "Private: no account, no telemetry. Nothing leaves this PC.",
   "Summary.AllFine": "Everything's running cool.",
+  "Summary.Warm": "All fine. {0}: {1} ({2}).",
   "Summary.Partial": "Partly monitored: {0} temperature unavailable. Nothing else looks hot.",
   "Summary.Problem": "{0}: {1} ({2})",
   "Summary.NoReadings": "Waiting for temperature readings.",

@@ -67,7 +67,8 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         KindLabel = Format.KindWord(s.Kind);
         Temperature = Format.Temp(s.Temperature);
         Status = s.Status;
-        StatusWord = Format.StatusWord(s.Status);
+        // A temperature without a limit (e.g. the motherboard) has no status: no "No reading" badge next to it.
+        StatusWord = s.Status == HeatStatus.Unknown && s.Temperature is not null ? "" : Format.StatusWord(s.Status);
         Raise(nameof(AccessibleName));
         StatusBrush = Format.StatusBrush(s.Status);
         Limit = s.Limit?.Warning;
@@ -287,12 +288,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             Summary = Loc.T("Summary.Partial", MissingList(Missing));
             SummaryBrush = Format.StatusBrush(HeatStatus.Unknown);
         }
-        else if (worst.Status <= HeatStatus.Warm) { Summary = Loc.T("Summary.AllFine"); SummaryBrush = Format.StatusBrush(worst.Status); }
-        else
-        {
-            Summary = Loc.T("Summary.Problem", Format.KindWord(worst.Kind), Format.StatusWord(worst.Status).ToLower(Loc.Instance.Culture), Format.Temp(worst.Temperature));
-            SummaryBrush = Format.StatusBrush(worst.Status);
-        }
+        else { Summary = SummaryFor(worst); SummaryBrush = Format.StatusBrush(worst.Status); }
         // The missing-CPU-driver warning has its own calm card with an [Install driver] button (task 07).
         const string driverWarning = "CpuTemperatureUnavailable";
         UpdateDriverState(payload.Service.Warnings.Contains(driverWarning));
@@ -335,6 +331,14 @@ public sealed partial class DashboardViewModel : ObservableObject
     public string TipsEmptyText => Missing.Count == 0 ? Loc.T("Tips.Empty") : Loc.T("Tips.EmptyPartial", MissingList(Missing));
 
     internal static string MissingList(IEnumerable<ComponentKind> kinds) => string.Join(", ", kinds.Select(Format.KindWord));
+
+    /// <summary>Headline for the worst readable part: "running cool" only when Fine; Warm names the warm part.</summary>
+    internal static string SummaryFor(ComponentStatus worst) => worst.Status switch
+    {
+        <= HeatStatus.Fine => Loc.T("Summary.AllFine"),
+        HeatStatus.Warm => Loc.T("Summary.Warm", Format.KindWord(worst.Kind), Format.StatusWord(worst.Status).ToLower(Loc.Instance.Culture), Format.Temp(worst.Temperature)),
+        _ => Loc.T("Summary.Problem", Format.KindWord(worst.Kind), Format.StatusWord(worst.Status).ToLower(Loc.Instance.Culture), Format.Temp(worst.Temperature)),
+    };
 
     /// <summary>
     /// Key parts with a card but no temperature reading. Integrated graphics are left out: they have no sensor of
