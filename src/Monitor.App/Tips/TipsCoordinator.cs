@@ -30,8 +30,14 @@ public sealed class TipsCoordinator
         _settings = settings;
         History = history;
         _engine = new TipsEngine(settings.Tips);
+        TopApps = new Core.Programs.TopAppsTracker(settings.Tips);
         connection.Updated += OnUpdated;
     }
+
+    /// <summary>"What's using your PC" (task 09): lives with the app, so sparklines and the Heavy timers keep running
+    /// while the dashboard is closed. Its tips are recorded in <see cref="History"/> for the feedback buttons.</summary>
+    public Core.Programs.TopAppsTracker TopApps { get; }
+    public event Action? TopAppsChanged;
 
     public TipsHistory History { get; }
     public IReadOnlyList<Finding> Current { get; private set; } = [];
@@ -39,12 +45,21 @@ public sealed class TipsCoordinator
     public IReadOnlyList<HeatEpisode> Episodes => _episodes;
     public event Action? Changed;
 
-    public void ApplySettings() => _engine.Settings = _settings.Tips;
+    public void ApplySettings()
+    {
+        _engine.Settings = _settings.Tips;
+        TopApps.Settings = _settings.Tips;
+    }
 
     private async void OnUpdated()
     {
         if (_connection.State != ConnectionState.Connected || _connection.Latest is not { } p) return;
         var now = p.Snapshot.Timestamp;
+        if (TopApps.Update(now, p.TopPrograms))
+        {
+            if (TopApps.Tips.Count > 0) History.Observe([.. TopApps.Tips.Values], now);
+            TopAppsChanged?.Invoke();
+        }
         if (_window.Count == 0 || (now - _window[^1].Time).TotalSeconds >= 2)
         {
             _window.Add(new RuleSample(now, p.Snapshot, p.Statuses, p.TopPrograms));

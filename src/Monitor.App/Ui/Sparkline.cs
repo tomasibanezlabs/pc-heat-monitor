@@ -11,6 +11,14 @@ public sealed class Sparkline : FrameworkElement
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(nameof(Stroke),
         typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.SteelBlue, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>Optional floor (e.g. 0 for a percentage) and smallest range shown, so a small wobble stays a small wobble.</summary>
+    public static readonly DependencyProperty MinimumProperty = DependencyProperty.Register(nameof(Minimum),
+        typeof(double), typeof(Sparkline), new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty MinRangeProperty = DependencyProperty.Register(nameof(MinRange),
+        typeof(double), typeof(Sparkline), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public double Minimum { get => (double)GetValue(MinimumProperty); set => SetValue(MinimumProperty, value); }
+    public double MinRange { get => (double)GetValue(MinRangeProperty); set => SetValue(MinRangeProperty, value); }
+
     public IReadOnlyList<double>? Values { get => (IReadOnlyList<double>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public Brush Stroke { get => (Brush)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
@@ -22,7 +30,8 @@ public sealed class Sparkline : FrameworkElement
         var step = Math.Max(1, v.Count / 120);
         var pts = v.Where((_, i) => i % step == 0).ToList();
         double lo = pts.Min(), hi = pts.Max();
-        if (hi - lo < 1) { lo -= 0.5; hi += 0.5; }
+        if (!double.IsNaN(Minimum)) { lo = Math.Min(lo, Minimum); hi = Math.Max(hi, lo + MinRange); }
+        else if (hi - lo < MinRange) { var mid = (hi + lo) / 2; lo = mid - MinRange / 2; hi = mid + MinRange / 2; }
         var g = new StreamGeometry();
         using (var ctx = g.Open())
         {

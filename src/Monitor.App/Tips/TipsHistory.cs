@@ -40,9 +40,11 @@ public sealed class TipsHistory(string? path = null)
         return added;
     }
 
-    /// <summary>Tips seen in the last day that aren't current any more, newest first.</summary>
+    /// <summary>Tips seen in the last day that aren't current any more, newest first. Per-program tips live only next
+    /// to their program in "What's using your PC", so they're not listed here.</summary>
     public IReadOnlyList<TipRecord> Recent(IReadOnlyCollection<string> currentKeys, DateTimeOffset now, int max = 10) =>
-        Records.Values.Where(r => !currentKeys.Contains(r.Latest.Key) && now - r.LastSeen < TimeSpan.FromDays(1))
+        Records.Values.Where(r => !currentKeys.Contains(r.Latest.Key) && now - r.LastSeen < TimeSpan.FromDays(1)
+                                  && !IsProgramTip(r.Latest))
             .OrderByDescending(r => r.LastSeen).Take(max).ToList();
 
     public TipFeedback FeedbackFor(string key) => Records.TryGetValue(key, out var r) ? r.Feedback : TipFeedback.None;
@@ -51,10 +53,14 @@ public sealed class TipsHistory(string? path = null)
     {
         if (!Records.TryGetValue(key, out var r)) return;
         Records[key] = r with { Feedback = r.Feedback == f ? TipFeedback.None : f };
-        Log.Info($"Tip feedback: {key} = {Records[key].Feedback}");
+        // Rule only: a per-program tip's key holds the program name, which never goes into logs.
+        Log.Info($"Tip feedback: {(IsProgramTip(r.Latest) ? r.Latest.RuleId : key)} = {Records[key].Feedback}");
         Save(DateTimeOffset.Now);
         Changed?.Invoke();
     }
+
+    /// <summary>A "What's using your PC" tip (task 09): its key holds a program name.</summary>
+    public static bool IsProgramTip(Finding f) => f.RuleId.StartsWith("Program.", StringComparison.Ordinal);
 
     private void Save(DateTimeOffset now)
     {

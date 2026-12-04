@@ -35,11 +35,21 @@ public static class TipText
     public static string Do(Finding f) => Loc.T($"Tip.{f.RuleId}.Do");
     public static string Safety(TipSafety s) => Loc.T($"Safety.{s}");
 
-    /// <summary>Simple view: a short title ("Claude Code warmed up your processor"); other rules keep their title.</summary>
-    public static string ShortTitle(Finding f) =>
-        f.RuleId == "WhoHeatedItUp" && f.TitleArgs is { Count: >= 2 } t
-            ? Loc.T("Tip.WhoHeatedItUp.Short", Ui.Friendly.Lower(f.Kind), Arg(t[1]))
-            : Title(f);
+    /// <summary>
+    /// Simple view: a short title with no model names ("Claude Code warmed up your processor", "Your graphics card is
+    /// working at full speed"). Every part rule puts the part's name first in its title; Simple says "your …" instead.
+    /// </summary>
+    public static string ShortTitle(Finding f)
+    {
+        if (f.RuleId == "WhoHeatedItUp" && f.TitleArgs is { Count: >= 2 } t)
+            return Loc.T("Tip.WhoHeatedItUp.Short", Ui.Friendly.Lower(f.Kind), Arg(t[1]));
+        if (f.TitleArgs is not { Count: > 0 } args || args[0].Unit != EvidenceUnit.Text || f.RuleId.StartsWith("Program.", StringComparison.Ordinal))
+            return Title(f);
+        var parts = args.Select(Arg).ToArray();
+        parts[0] = Loc.T("Part.Your", Ui.Friendly.Lower(f.Kind));
+        var title = Loc.T($"Tip.{f.RuleId}.Title", parts);
+        return title.Length > 0 ? char.ToUpper(title[0], Loc.Instance.Culture) + title[1..] : title;
+    }
 
     /// <summary>Simple view: one line ("Peak 88 °C for 21 s. Normal for a build or a game: nothing to do.").</summary>
     public static string ShortLine(Finding f)

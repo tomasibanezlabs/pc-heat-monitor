@@ -54,5 +54,16 @@ download it, and nothing else, at that moment:
 website" open the project site in your default browser; the app itself makes no request. The URLs come only
 from a hard-coded list (`WebLinks`, built on `WebsiteUrl` in `Directory.Build.props`): never from settings,
 files or the service's pipe. A test fails if any other site address appears in the app's code.
+
+**Program names (since 0.2.0-beta.4).** "What's using your PC" shows which programs use the most CPU, GPU and
+memory. The service reads the process list (names, parents, CPU time, private memory; command lines only to
+recognise tools like Claude Code, never stored) and sends program names over the same read-only pipe. Names stay
+on this PC: they are not written to logs, the exported report or recordings. The app never ends or changes a
+process; the only action offered is a link that opens Windows Task Manager.
+
+**Development pipe.** A console development run started with `--dev-pipe` listens on a second, fixed pipe name
+(`PcHeatMonitor.Sensors.v1.dev`) with the same ACL and the same read-only handler, so synthetic screenshots can be
+taken while the installed service runs. The Windows service never opens it, and an installed app never connects
+to it.
  Releases are built by a
 public workflow and list SHA-256 checksums: see [docs/VERIFY.md](docs/VERIFY.md).

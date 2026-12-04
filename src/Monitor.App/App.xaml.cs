@@ -80,10 +80,17 @@ public partial class App : Application
         if (!devRender) StartupRegistration.Apply(Settings.StartWithWindows);
         Log.Info($"{AppInfo.Name} {AppInfo.Version} started ({Environment.ProcessPath})");
 
-        _connection = new MonitorConnection();
+        // Render runs of a dev build may read a dev service on its fixed second pipe (synthetic screenshots, task 09).
+        _connection = new MonitorConnection(devRender && e.Args.Contains("--dev-pipe") && !StartupRegistration.IsInstalledCopy
+            ? Ipc.PipeProtocol.DevPipeName : null);
         var toasts = new Alerts.ToastNotifier();
-        AlertCenter = new Alerts.AlertCoordinator(_connection, Settings, new Alerts.AlertHistory(), toasts);
-        TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory());
+        // Synthetic render runs (--dev-pipe) start from empty alert and tip histories in a throw-away folder, so screenshots
+        // never show this PC's past alerts or the program names in its tips.
+        var scratch = devRender && e.Args.Contains("--dev-pipe")
+            ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-" + Environment.ProcessId) : null;
+        AlertCenter = new Alerts.AlertCoordinator(_connection, Settings,
+            new Alerts.AlertHistory(scratch is null ? null : Path.Combine(scratch, "alerts.json")), toasts);
+        TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory(scratch is null ? null : Path.Combine(scratch, "tips.json")));
         // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.
         AlertCenter.Suspended = devRender;
         Alerts.ToastNotifier.AssumeNotificationsOn = e.Args.Contains("--dev-notifications-on");

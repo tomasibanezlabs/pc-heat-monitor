@@ -28,6 +28,9 @@ public abstract class ObservableObject : INotifyPropertyChanged
 /// <summary>One sensor row in a card's "All sensors" list.</summary>
 public sealed record SensorRow(string Name, string Value);
 
+/// <summary>One number in the Detailed view's strip: "CPU  53 °C · 12 % · 4.07 GHz · 13 W".</summary>
+public sealed record KeyNumber(string Label, string Value, Brush Brush);
+
 /// <summary>One component card. Updated in place every second (no flicker, keeps expanded state).</summary>
 public sealed class ComponentCardViewModel(string id) : ObservableObject
 {
@@ -53,18 +56,14 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
     // Simple view (task 08): friendly name, model as a subtitle, a headroom bar and one plain line.
-    private string _friendlyTitle = "", _subtitle = "", _plainLine = "", _simpleStatusWord = "", _simpleNote = "";
-    private double _fraction;
-    private bool _hasBar;
+    private string _friendlyTitle = "", _simpleStatusWord = "";
+    private bool _showTile = true;
     public string FriendlyTitle { get => _friendlyTitle; private set => Set(ref _friendlyTitle, value); }
-    public string Subtitle { get => _subtitle; private set => Set(ref _subtitle, value); }
-    public string PlainLine { get => _plainLine; private set => Set(ref _plainLine, value); }
     /// <summary>Pill text in Simple: never a grey "No reading" next to a part that's fine by design.</summary>
     public string SimpleStatusWord { get => _simpleStatusWord; private set => Set(ref _simpleStatusWord, value); }
-    public string SimpleNote { get => _simpleNote; private set => Set(ref _simpleNote, value); }
+    /// <summary>Simple view tile: integrated graphics have no temperature of their own, so no tile (task 09).</summary>
+    public bool ShowTile { get => _showTile; private set => Set(ref _showTile, value); }
     /// <summary>Headroom bar: how close to its limit (0–1).</summary>
-    public double Fraction { get => _fraction; private set => Set(ref _fraction, value); }
-    public bool HasBar { get => _hasBar; private set => Set(ref _hasBar, value); }
     public ComponentKind Kind { get; private set; }
 
     /// <summary>What a screen reader says for the card: kind, name, temperature and status word.</summary>
@@ -137,38 +136,17 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         Kind = s.Kind;
         var integratedGpu = s.Kind == ComponentKind.Gpu && s.Temperature is null && DashboardViewModel.IsIntegratedGpu(c);
         FriendlyTitle = Friendly.Title(s.Kind, s.ComponentId, s.Name);
-        Subtitle = integratedGpu ? $"{Loc.T("Part.Integrated")} · {s.Name}" : s.Kind == ComponentKind.Memory ? "" : s.Name;
-        SimpleNote = "";
         SimpleStatusWord = Format.StatusWord(s.Status);
-
-        var limiting = s.LimitingLimit ?? s.Limit;
-        var fraction = Friendly.Fraction(s.LimitingTemperature ?? s.Temperature, limiting?.Warning);
+        ShowTile = !integratedGpu;
         if (s.Kind == ComponentKind.Memory && s.Temperature is null && s.Load is { } load)
         {
-            // RAM: how full it is; the pill says how that feels.
-            fraction = Math.Clamp(load / 100, 0.02, 1);
+            // RAM: how full it is; the word says how that feels.
             var busy = load >= 85;
-            PlainLine = Loc.T(busy ? "Plain.MemoryBusy" : "Plain.MemoryFine");
             SimpleStatusWord = Format.StatusWord(busy ? HeatStatus.Warm : HeatStatus.Fine);
             StatusBrush = Format.StatusBrush(busy ? HeatStatus.Warm : HeatStatus.Fine);
         }
-        else if (integratedGpu)
-        {
-            // Integrated graphics have no sensor of their own by design: not broken, so no grey pill.
-            SimpleStatusWord = "";
-            PlainLine = "";
-            SimpleNote = Loc.T("Simple.IntegratedGpu");
-        }
-        else if (s.Status == HeatStatus.Unknown && s.Temperature is not null)
-        {
-            // A temperature without a limit (motherboard): an "Info" pill and a plain reason.
-            SimpleStatusWord = Loc.T("Status.Info");
-            PlainLine = Loc.T("Plain.NoLimit");
-        }
-        else PlainLine = Friendly.Line(s.Status);
-
-        HasBar = fraction is not null;
-        Fraction = fraction ?? 0;
+        // A temperature without a limit (motherboard): "Info", not "No reading".
+        else if (s.Status == HeatStatus.Unknown && s.Temperature is not null) SimpleStatusWord = Loc.T("Status.Info");
     }
 }
 
@@ -208,15 +186,17 @@ public sealed partial class DashboardViewModel : ObservableObject
         alerts.Changed += RefreshAlerts;
         tips.Changed += RefreshTips;
         tips.History.Changed += RefreshTips;
+        tips.TopAppsChanged += RefreshTopApps;
         Loc.Instance.PropertyChanged += OnLanguageChanged;
         Refresh();
         RefreshAlerts();
         RefreshTips();
+        RefreshTopApps();
     }
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
-        Refresh(); RefreshAlerts(); RefreshTips(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
+        Refresh(); RefreshAlerts(); RefreshTips(); RefreshTopApps(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
     }
 
     /// <summary>The dashboard's notifications-off line: only when alerts are on, Windows blocks them, and it wasn't dismissed.</summary>
@@ -229,6 +209,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _alerts.Changed -= RefreshAlerts;
         _tips.Changed -= RefreshTips;
         _tips.History.Changed -= RefreshTips;
+        _tips.TopAppsChanged -= RefreshTopApps;
         Loc.Instance.PropertyChanged -= OnLanguageChanged;
     }
 
@@ -284,6 +265,45 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
     }
     public bool IsDetailed { get => !IsSimple; set => IsSimple = !value; }
+
+    /// <summary>Shows Detailed; <paramref name="remember"/> false keeps the saved default (e.g. opened from an alert).</summary>
+    public void ShowDetailed(bool remember)
+    {
+        if (remember) { IsDetailed = true; return; }
+        if (!Set(ref _isSimple, false, nameof(IsSimple))) return;
+        Raise(nameof(IsDetailed));
+        UpdateHistoryTitle();
+    }
+
+    private IReadOnlyList<KeyNumber> _keyNumbers = [];
+    /// <summary>Detailed view's strip under the headline: CPU temp + load + clock + power, SSD, RAM, fan (task 09).</summary>
+    public IReadOnlyList<KeyNumber> KeyNumbers { get => _keyNumbers; private set { if (!value.SequenceEqual(_keyNumbers)) Set(ref _keyNumbers, value); } }
+
+    internal static IReadOnlyList<KeyNumber> KeyNumbersFor(IReadOnlyList<ComponentStatus> shown, Func<string, ComponentSnapshot?> snapshotOf)
+    {
+        var c = Loc.Instance.Culture;
+        var list = new List<KeyNumber>();
+        string Pct(double v) => $"{v.ToString("0", c)}{Format.Nb}%";
+        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Cpu) is { } cpu)
+        {
+            var parts = new List<string> { Format.Temp(cpu.Temperature) };
+            if (cpu.Load is { } l) parts.Add(Pct(l));
+            if (cpu.Clock is { } mhz and > 0) parts.Add(Format.Clock(mhz));
+            if (cpu.Power is { } w and > 0) parts.Add($"{w.ToString("0", c)}{Format.Nb}W");
+            list.Add(new(Loc.T("Strip.Cpu"), string.Join("  ·  ", parts), Format.StatusBrush(cpu.Status)));
+        }
+        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Gpu && s.Temperature is not null) is { } gpu)
+            list.Add(new(Loc.T("Strip.Gpu"), gpu.Load is { } gl ? $"{Format.Temp(gpu.Temperature)}  ·  {Pct(gl)}" : Format.Temp(gpu.Temperature), Format.StatusBrush(gpu.Status)));
+        if (shown.Where(s => s.Kind == ComponentKind.Storage && s.Temperature is not null).OrderByDescending(s => s.Temperature).FirstOrDefault() is { } disk)
+            list.Add(new(Loc.T(Friendly.IsSsd(disk.ComponentId, disk.Name) ? "Strip.Ssd" : "Strip.Drive"), Format.Temp(disk.Temperature), Format.StatusBrush(disk.Status)));
+        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Memory) is { } ram
+            && snapshotOf(ram.ComponentId) is { } rc && rc.Get(SensorRole.MemoryUsed) is { } used && rc.Get(SensorRole.MemoryAvailable) is { } free)
+            list.Add(new(Loc.T("Strip.Ram"), Loc.T("Strip.RamValue", Format.Sensor(SensorKind.Data, used), Format.Sensor(SensorKind.Data, used + free)),
+                Format.StatusBrush(HeatStatus.Unknown)));
+        if (shown.Select(s => s.Fan).Where(f => f is > 0).Max() is { } fan)
+            list.Add(new(Loc.T("Strip.Fan"), $"{fan.ToString("N0", c)}{Format.Nb}RPM", Format.StatusBrush(HeatStatus.Unknown)));
+        return list;
+    }
 
     private string _subSummary = "";
     /// <summary>One plain sentence under the headline: the hottest part and what to do.</summary>
@@ -366,6 +386,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
         else { Summary = SummaryFor(worst); SummaryBrush = Format.StatusBrush(worst.Status); }
         SubSummary = worst is null ? "" : Friendly.SubSummary(worst);
+        KeyNumbers = KeyNumbersFor(shown, id => byId.GetValueOrDefault(id));
         // The missing-CPU-driver warning has its own calm card with an [Install driver] button (task 07).
         const string driverWarning = "CpuTemperatureUnavailable";
         UpdateDriverState(payload.Service.Warnings.Contains(driverWarning));

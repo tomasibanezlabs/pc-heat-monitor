@@ -14,6 +14,7 @@
         <BooleanToVisibilityConverter x:Key="BoolVis" />
         <ui:InverseBoolConverter x:Key="InverseBool" />
         <ui:FractionConverter x:Key="Fraction" />
+        <ui:InverseBoolVisibilityConverter x:Key="InverseBoolVis" />
 
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource Surface}" />
@@ -40,6 +41,31 @@
                             </Trigger>
                             <!-- Focus and selection are drawn on the whole card (CardTemplate), so the outline
                                  also wraps the "All sensors" link below the button. -->
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A part tile (Simple view): the whole tile is one focusable button. -->
+        <Style x:Key="TileButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="10">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF262A31" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -128,43 +154,8 @@
                     <Button Style="{StaticResource CardButton}" Click="Card_Click" Tag="{Binding}"
                             ToolTip="{l:Tr Card.ShowHistory}"
                             AutomationProperties.Name="{Binding AccessibleName}">
-                        <Grid>
-                        <!-- Simple (task 08): friendly name, model as a subtitle, number + pill, headroom bar, one plain line. -->
-                        <StackPanel Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="{Binding FriendlyTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Subtitle}"
-                                       Visibility="{Binding Subtitle, Converter={StaticResource NotEmptyVis}}" />
-                            <DockPanel Margin="0,8,0,0">
-                                <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="11" Padding="10,3" Background="#1AFFFFFF"
-                                        Visibility="{Binding SimpleStatusWord, Converter={StaticResource NotEmptyVis}}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                        <TextBlock Text="{Binding SimpleStatusWord}" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
-                                    </StackPanel>
-                                </Border>
-                                <TextBlock Text="{Binding Temperature}" FontSize="34" FontWeight="SemiBold" />
-                            </DockPanel>
-                            <Border Height="6" CornerRadius="3" Background="{StaticResource Border}" Margin="0,8,0,0"
-                                    Visibility="{Binding HasBar, Converter={StaticResource BoolVis}}">
-                                <Border HorizontalAlignment="Left" CornerRadius="3" Background="{Binding StatusBrush}">
-                                    <Border.Width>
-                                        <MultiBinding Converter="{StaticResource Fraction}">
-                                            <Binding Path="Fraction" />
-                                            <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
-                                        </MultiBinding>
-                                    </Border.Width>
-                                </Border>
-                            </Border>
-                            <TextBlock Text="{Binding PlainLine}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding PlainLine, Converter={StaticResource NotEmptyVis}}" />
-                            <TextBlock Text="{Binding SimpleNote}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding SimpleNote, Converter={StaticResource NotEmptyVis}}" />
-                            <TextBlock Text="{Binding Metrics}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding SimpleNote, Converter={StaticResource NotEmptyVis}}" />
-                        </StackPanel>
                         <!-- Detailed: every number, as before. -->
-                        <StackPanel Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding KindLabel}" Foreground="{StaticResource Muted}" FontSize="12" Margin="8,2,0,0" />
                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
@@ -188,31 +179,9 @@
                             <TextBlock Text="{Binding Note}" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{Binding StatusBrush}"
                                        Visibility="{Binding Note, Converter={StaticResource NotEmptyVis}}" />
                         </StackPanel>
-                        </Grid>
                     </Button>
                     <StackPanel Margin="18,0,18,12">
                         <ToggleButton x:Name="DetailsToggle" Style="{StaticResource TextToggle}" Content="{l:Tr Details.Show}" FontSize="12" HorizontalAlignment="Left" />
-                        <!-- Simple keeps the numbers one click away: headroom, load, GHz, W, fan. -->
-                        <StackPanel Margin="0,6,0,0">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsChecked, ElementName=DetailsToggle}" Value="True" />
-                                                <Condition Binding="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="{Binding Headroom}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
-                                       Visibility="{Binding Headroom, Converter={StaticResource NotEmptyVis}}" />
-                            <TextBlock Text="{Binding Metrics}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,4"
-                                       Visibility="{Binding Metrics, Converter={StaticResource NotEmptyVis}}" />
-                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Sensors}" Margin="0,6,0,0"
                                       Visibility="{Binding IsChecked, ElementName=DetailsToggle, Converter={StaticResource BoolVis}}">
                             <ItemsControl.ItemTemplate>
@@ -238,6 +207,125 @@
                     <Setter TargetName="TypicalRun" Property="Text" Value="{Binding [Card.TypicalLimit], Source={x:Static l:Loc.Instance}, Mode=OneWay, StringFormat='{} · {0}'}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
+        </DataTemplate>
+        <!-- Simple (task 09): a small tile per part: friendly name, temperature, status word and colour. Nothing else. -->
+        <DataTemplate x:Key="TileTemplate" DataType="{x:Type vm:ComponentCardViewModel}">
+            <Button Style="{StaticResource TileButton}" Click="Tile_Click" Tag="{Binding}" Width="176" Margin="0,0,10,10"
+                    AutomationProperties.Name="{Binding AccessibleName}" ToolTip="{l:Tr Simple.SeeDetails}"
+                    Visibility="{Binding ShowTile, Converter={StaticResource BoolVis}}">
+                <Border Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FriendlyTitle}" FontSize="13" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Temperature}" FontSize="26" FontWeight="SemiBold" Margin="0,2,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <Ellipse Width="9" Height="9" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding SimpleStatusWord}" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Button>
+        </DataTemplate>
+
+        <!-- "What's using your PC" (task 09): one row per program. Bars, not a table: no grid lines, no column headers.
+             Simple: initial, name, bar, one word. Detailed adds CPU/RAM/GPU, a 5-minute sparkline and the processes. -->
+        <DataTemplate x:Key="TopAppTemplate" DataType="{x:Type vm:TopAppRowViewModel}">
+            <StackPanel Margin="0,7,0,0" AutomationProperties.Name="{Binding AccessibleName}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="24" Height="24" CornerRadius="12" Background="{Binding Accent}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Initial}" FontSize="12" FontWeight="Bold" Foreground="#FF14161A" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Margin="0,0,10,0"
+                               Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                    <!-- Detailed: the name is the "▸" that shows what the program launched. -->
+                    <ToggleButton Grid.Column="1" Style="{StaticResource TextToggle}" Foreground="{StaticResource Text}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                  HorizontalAlignment="Left" Margin="0,0,10,0" IsChecked="{Binding ProcessesOpen}" ToolTip="{l:Tr TopApps.Processes}"
+                                  Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+                    </ToggleButton>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <Border Height="10" CornerRadius="5" Background="{StaticResource Border}">
+                            <Border HorizontalAlignment="Left" CornerRadius="5" Background="{Binding Accent}">
+                                <Border.Width>
+                                    <MultiBinding Converter="{StaticResource Fraction}">
+                                        <Binding Path="Bar" />
+                                        <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                    </MultiBinding>
+                                </Border.Width>
+                            </Border>
+                        </Border>
+                        <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"
+                                   Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Level}" Foreground="{Binding LevelBrush}" FontWeight="SemiBold" Width="76" Margin="14,0,0,0"
+                               VerticalAlignment="Center" TextAlignment="Right"
+                               Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
+                                Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+                        <ui:Sparkline Width="110" Height="26" Minimum="0" MinRange="25" Values="{Binding Trend}" Stroke="{Binding Accent}" ToolTip="{l:Tr TopApps.Trend}" />
+                        <TextBlock Text="{Binding Level}" Foreground="{Binding LevelBrush}" FontSize="12" Width="64" Margin="10,0,0,0" VerticalAlignment="Center" TextAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+                <!-- Detailed: what the program launched (opened from the name). -->
+                <TextBlock Text="{Binding Processes}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="48,2,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding ProcessesOpen}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <!-- The program's tip when it has been Heavy for a while: one plain line, the evidence behind "Why? ▸". -->
+                <Border Margin="34,6,0,2" Padding="12,8" CornerRadius="8" Background="#0DFFFFFF" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                        Visibility="{Binding HasTip, Converter={StaticResource BoolVis}}">
+                    <StackPanel DataContext="{Binding Tip}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" Margin="12,0,0,0" VerticalAlignment="Top"
+                                    BorderBrush="{Binding SafetyBrush}" BorderThickness="1">
+                                <TextBlock Text="{Binding Safety}" FontSize="11" Foreground="{Binding SafetyBrush}" />
+                            </Border>
+                            <Ellipse Width="8" Height="8" Fill="{Binding SeverityBrush}" VerticalAlignment="Top" Margin="0,6,8,0" />
+                            <TextBlock Text="{Binding Do}" TextWrapping="Wrap" />
+                        </DockPanel>
+                        <ToggleButton Style="{StaticResource TextToggle}" Content="{l:Tr Tips.WhyToggle}" FontSize="12" HorizontalAlignment="Left" Margin="16,4,0,0"
+                                      IsChecked="{Binding DataContext.WhyOpen, RelativeSource={RelativeSource AncestorType=ContentPresenter}}" />
+                        <StackPanel Margin="16,4,0,0"
+                                    Visibility="{Binding DataContext.WhyOpen, RelativeSource={RelativeSource AncestorType=ContentPresenter}, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="{Binding Evidence}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Why}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="-6,8,0,0" AutomationProperties.Name="{l:Tr Tips.Feedback}">
+                                <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding Useful, Mode=OneWay}"
+                                              Click="TipUseful_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.Useful}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8E1;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                        <TextBlock Text="{l:Tr Tips.Useful}" FontSize="12" />
+                                    </StackPanel>
+                                </ToggleButton>
+                                <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding NotRight, Mode=OneWay}"
+                                              Click="TipNotRight_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.NotRight}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8E0;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                        <TextBlock Text="{l:Tr Tips.NotRight}" FontSize="12" />
+                                    </StackPanel>
+                                </ToggleButton>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
@@ -268,6 +356,24 @@
             </DockPanel>
             <TextBlock Text="{Binding SubSummary}" FontSize="15" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="22,2,0,0"
                        Visibility="{Binding SubSummary, Converter={StaticResource NotEmptyVis}}" />
+            <!-- Detailed (task 09): the key numbers at a glance, right under the status line. -->
+            <ItemsControl ItemsSource="{Binding KeyNumbers}" Margin="0,12,0,0" Focusable="False"
+                          Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:KeyNumber}">
+                        <Border CornerRadius="8" Padding="10,5" Margin="0,0,8,6" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding Value}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
         <ScrollViewer x:Name="MainScroll" Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -353,212 +459,245 @@
 
                 <!-- Live content -->
                 <StackPanel Visibility="{Binding ShowCards, Converter={StaticResource BoolVis}}">
-                    <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}" Focusable="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                    </ItemsControl>
-
-                    <!-- What limits the game right now (only while something runs on the GPU). -->
-                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14"
-                            Visibility="{Binding ShowBottleneck, Converter={StaticResource BoolVis}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding BottleneckTitle}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding BottleneckBody}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding BottleneckEvidence}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Tips: current first, then recent. Evidence, mini graph, what to do + safety, feedback. -->
-                    <Border x:Name="TipsSection" Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
-                        <StackPanel>
-                            <TextBlock Text="{l:Tr Tips.Title}" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding TipsEmptyText}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding NoTips, Converter={StaticResource BoolVis}}" />
-                            <ItemsControl ItemsSource="{Binding TipRows}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:TipRowViewModel}">
-                                        <Border x:Name="TipFrame" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,12,0,4" Margin="0,8,0,0">
-                                            <StackPanel>
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Foreground="{StaticResource Muted}" Margin="12,2,0,0" />
-                                                    <Ellipse Width="9" Height="9" Fill="{Binding SeverityBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
-                                                    <Grid>
-                                                        <TextBlock Text="{Binding ShortTitle}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                                   Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
-                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                                   Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
-                                                    </Grid>
-                                                </DockPanel>
-                                                <!-- Simple: one line, the evidence behind "Why? ▸". -->
-                                                <StackPanel Margin="18,6,0,0"
-                                                            Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                                                    <TextBlock Text="{Binding ShortLine}" TextWrapping="Wrap" />
-                                                    <ToggleButton x:Name="WhyToggle" Style="{StaticResource TextToggle}" Content="{l:Tr Tips.WhyToggle}" FontSize="12"
-                                                                  HorizontalAlignment="Left" Margin="0,6,0,0" />
-                                                </StackPanel>
-                                                <StackPanel>
-                                                <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=WhyToggle}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </StackPanel.Style>
-                                                <TextBlock Text="{Binding Why}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="18,6,0,0" />
-                                                <DockPanel Margin="18,8,0,0">
-                                                    <ui:Sparkline DockPanel.Dock="Right" Width="150" Height="38" Margin="14,0,0,0" VerticalAlignment="Top"
-                                                                  Values="{Binding Series}" Stroke="{Binding SeverityBrush}" />
-                                                    <TextBlock Text="{Binding Evidence}" FontSize="12" TextWrapping="Wrap" />
-                                                </DockPanel>
-                                                <DockPanel Margin="18,8,0,0">
-                                                    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" Margin="12,0,0,0" VerticalAlignment="Top"
-                                                            BorderBrush="{Binding SafetyBrush}" BorderThickness="1">
-                                                        <TextBlock Text="{Binding Safety}" FontSize="11" Foreground="{Binding SafetyBrush}" />
-                                                    </Border>
-                                                    <TextBlock TextWrapping="Wrap">
-                                                        <Run Text="{Binding [Tips.WhatToDo], Source={x:Static l:Loc.Instance}, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Do, Mode=OneWay}" />
-                                                    </TextBlock>
-                                                </DockPanel>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Margin="12,8,0,0" AutomationProperties.Name="{l:Tr Tips.Feedback}">
-                                                    <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding Useful, Mode=OneWay}"
-                                                                  Click="TipUseful_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.Useful}">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="&#xE8E1;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
-                                                            <TextBlock Text="{l:Tr Tips.Useful}" FontSize="12" />
-                                                        </StackPanel>
-                                                    </ToggleButton>
-                                                    <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding NotRight, Mode=OneWay}"
-                                                                  Click="TipNotRight_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.NotRight}">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="&#xE8E0;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
-                                                            <TextBlock Text="{l:Tr Tips.NotRight}" FontSize="12" />
-                                                        </StackPanel>
-                                                    </ToggleButton>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrent}" Value="False">
-                                                <Setter TargetName="TipFrame" Property="Opacity" Value="0.7" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Order (task 08): cards, tips, hot episodes, history, most stressed. -->
-                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
-                        <StackPanel>
-                            <TextBlock Text="{l:Tr Episodes.Title}" FontWeight="SemiBold" />
-                            <TextBlock Text="{l:Tr Episodes.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
-                                       Visibility="{Binding NoEpisodes, Converter={StaticResource BoolVis}}" />
-                            <ItemsControl ItemsSource="{Binding Episodes}" Margin="0,6,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,3">
-                                            <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                            <TextBlock Text="{Binding Text}" FontSize="13" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14">
-                        <StackPanel>
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Hour}"
-                                                 IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Hour}" />
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Day}"
-                                                 IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Day}" />
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Week}"
-                                                 IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Week}" />
-                                </StackPanel>
-                                <TextBlock Text="{Binding HistoryTitle}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                            <ui:HistoryChart Height="220" Margin="0,12,0,0" Points="{Binding History}" Limit="{Binding HistoryLimit}" Metric="{Binding HistoryMetric}"
-                                             Range="{Binding Range}" End="{Binding HistoryEnd}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Most stressed components over the chosen range, with the reasons behind each score. -->
+                    <!-- What's using your PC (task 09): at the very top of both views. -->
                     <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14">
                         <StackPanel>
                             <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Hour}"
-                                                 IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Hour}" />
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Day}"
-                                                 IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Day}" />
-                                    <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Week}"
-                                                 IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Week}" />
-                                </StackPanel>
-                                <TextBlock Text="{l:Tr Stress.Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{l:Tr Stress.Title}" />
+                                <Button DockPanel.Dock="Right" Content="{l:Tr TopApps.OpenTaskManager}" Style="{StaticResource LinkButton}" FontSize="12"
+                                        VerticalAlignment="Center" Click="OpenTaskManager_Click" ToolTip="{l:Tr TopApps.ReadOnly}"
+                                        Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}" />
+                                <TextBlock FontWeight="SemiBold" ToolTip="{l:Tr TopApps.Help}">
+                                    <Run Text="{Binding [TopApps.Title], Source={x:Static l:Loc.Instance}, Mode=OneWay}" /><Run Text="  ⓘ" Foreground="{StaticResource Muted}" />
+                                </TextBlock>
                             </DockPanel>
-                            <!-- How the score works: always visible, ranked or not. -->
-                            <TextBlock Text="{l:Tr Stress.Explain}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}" />
-                            <TextBlock Text="{l:Tr Stress.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                       Visibility="{Binding NoStress, Converter={StaticResource BoolVis}}" />
-                            <ItemsControl ItemsSource="{Binding StressRows}" Margin="0,8,0,0" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:StressRowViewModel}">
-                                        <Grid Margin="0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="28" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="160" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Rank}" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
-                                            <!-- Simple: friendly name + "A little stressed"; the score and how it's measured in the tooltip. -->
-                                            <StackPanel Grid.Column="1" ToolTip="{Binding Help}"
-                                                        Visibility="{Binding DataContext.IsSimple, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                                                <TextBlock Text="{Binding SimpleName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0">
-                                                    <Run Text="{Binding Level, Mode=OneWay}" /><Run Text="  ⓘ" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1"
-                                                        Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Reasons}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2" Margin="12,2,0,0">
-                                                <Border Height="6" CornerRadius="3" Background="{StaticResource Border}">
-                                                    <Border HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Brush}">
-                                                        <Border.Width>
-                                                            <MultiBinding Converter="{StaticResource Fraction}">
-                                                                <Binding Path="Bar" />
-                                                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
-                                                            </MultiBinding>
-                                                        </Border.Width>
-                                                    </Border>
-                                                </Border>
-                                                <TextBlock Text="{Binding Score}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,3,0,0"
-                                                           Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <TextBlock Text="{Binding TopAppsEmpty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding TopAppsEmpty, Converter={StaticResource NotEmptyVis}}" />
+                            <ItemsControl ItemsSource="{Binding TopApps}" ItemTemplate="{StaticResource TopAppTemplate}" Margin="0,4,0,0" Focusable="False" />
                         </StackPanel>
                     </Border>
+                    <!-- Simple (task 09): "Is my PC OK, and what's heating it?" in five seconds. -->
+                    <StackPanel Visibility="{Binding IsSimple, Converter={StaticResource BoolVis}}">
+                        <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource TileTemplate}" Focusable="False" Margin="0,0,4,4">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Border Style="{StaticResource Card}" Padding="18,12" Margin="0,0,14,14"
+                                Visibility="{Binding NoTips, Converter={StaticResource InverseBoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr Tips.Title}" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding SimpleTips}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TipRowViewModel}">
+                                            <StackPanel Margin="0,8,0,0">
+                                                <DockPanel>
+                                                    <ToggleButton x:Name="SimpleWhy" DockPanel.Dock="Right" Style="{StaticResource TextToggle}" Content="{l:Tr Tips.WhyToggle}"
+                                                                  FontSize="12" VerticalAlignment="Top" Margin="12,1,0,0" />
+                                                    <Ellipse Width="8" Height="8" Fill="{Binding SeverityBrush}" VerticalAlignment="Top" Margin="0,6,9,0" />
+                                                    <TextBlock TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding ShortLine}">
+                                                        <Run Text="{Binding ShortTitle, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding ShortLine, Mode=OneWay}" Foreground="{StaticResource Muted}" />
+                                                    </TextBlock>
+                                                </DockPanel>
+                                                <StackPanel Margin="17,6,0,0" Visibility="{Binding IsChecked, ElementName=SimpleWhy, Converter={StaticResource BoolVis}}">
+                                                    <TextBlock Text="{Binding Evidence}" FontSize="12" TextWrapping="Wrap" />
+                                                    <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                        <Run Text="{Binding [Tips.WhatToDo], Source={x:Static l:Loc.Instance}, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Do, Mode=OneWay}" /><Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding Safety, Mode=OneWay}" Foreground="{Binding SafetyBrush}" />
+                                                    </TextBlock>
+                                                    <StackPanel Orientation="Horizontal" Margin="-6,8,0,0" AutomationProperties.Name="{l:Tr Tips.Feedback}">
+                                                        <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding Useful, Mode=OneWay}"
+                                                                      Click="TipUseful_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.Useful}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE8E1;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                                                <TextBlock Text="{l:Tr Tips.Useful}" FontSize="12" />
+                                                            </StackPanel>
+                                                        </ToggleButton>
+                                                        <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding NotRight, Mode=OneWay}"
+                                                                      Click="TipNotRight_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.NotRight}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE8E0;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                                                <TextBlock Text="{l:Tr Tips.NotRight}" FontSize="12" />
+                                                            </StackPanel>
+                                                        </ToggleButton>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <!-- History, most stressed and hot episodes live in Detailed: one link, no clutter. -->
+                        <Button Content="{l:Tr Simple.SeeDetails}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="2,0,0,8" Click="SeeDetails_Click" />
+                    </StackPanel>
+                    <!-- Detailed (task 09): "Show me the numbers". Full cards, history, most stressed, hot episodes, every tip with its evidence. -->
+                    <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}">
+                        <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <!-- What limits the game right now (only while something runs on the GPU). -->
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,4,14,14"
+                                Visibility="{Binding ShowBottleneck, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding BottleneckTitle}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding BottleneckBody}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding BottleneckEvidence}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Hour}"
+                                                     IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Hour}" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Day}"
+                                                     IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Day}" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Range" Content="{l:Tr History.Week}"
+                                                     IsChecked="{Binding Range, Converter={StaticResource EnumBool}, ConverterParameter=Week}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding HistoryTitle}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <ui:HistoryChart Height="220" Margin="0,12,0,0" Points="{Binding History}" Limit="{Binding HistoryLimit}" Metric="{Binding HistoryMetric}"
+                                                 Range="{Binding Range}" End="{Binding HistoryEnd}" />
+                            </StackPanel>
+                        </Border>
+                        <!-- Most stressed components over the chosen range, with the reasons behind each score. -->
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Hour}"
+                                                     IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Hour}" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Day}"
+                                                     IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Day}" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="StressRange" Content="{l:Tr History.Week}"
+                                                     IsChecked="{Binding StressRange, Converter={StaticResource EnumBool}, ConverterParameter=Week}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{l:Tr Stress.Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{l:Tr Stress.Title}" />
+                                </DockPanel>
+                                <!-- How the score works: always visible, ranked or not. -->
+                                <TextBlock Text="{l:Tr Stress.Explain}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{l:Tr Stress.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding NoStress, Converter={StaticResource BoolVis}}" />
+                                <ItemsControl ItemsSource="{Binding StressRows}" Margin="0,8,0,0" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:StressRowViewModel}">
+                                            <Grid Margin="0,6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="160" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Rank}" FontWeight="SemiBold" Foreground="{StaticResource Muted}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Reasons}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Margin="12,2,0,0">
+                                                    <Border Height="6" CornerRadius="3" Background="{StaticResource Border}">
+                                                        <Border HorizontalAlignment="Left" CornerRadius="3" Background="{Binding Brush}">
+                                                            <Border.Width>
+                                                                <MultiBinding Converter="{StaticResource Fraction}">
+                                                                    <Binding Path="Bar" />
+                                                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                                                </MultiBinding>
+                                                            </Border.Width>
+                                                        </Border>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Score}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14">
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr Episodes.Title}" FontWeight="SemiBold" />
+                                <TextBlock Text="{l:Tr Episodes.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
+                                           Visibility="{Binding NoEpisodes, Converter={StaticResource BoolVis}}" />
+                                <ItemsControl ItemsSource="{Binding Episodes}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3">
+                                                <Ellipse Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding Text}" FontSize="13" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <!-- Tips: current first, then recent. Evidence, mini graph, what to do + safety, feedback. -->
+                        <Border x:Name="TipsSection" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,14">
+                            <StackPanel>
+                                <TextBlock Text="{l:Tr Tips.Title}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding TipsEmptyText}" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding NoTips, Converter={StaticResource BoolVis}}" />
+                                <ItemsControl ItemsSource="{Binding TipRows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:TipRowViewModel}">
+                                            <Border x:Name="TipFrame" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="0,12,0,4" Margin="0,8,0,0">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Foreground="{StaticResource Muted}" Margin="12,2,0,0" />
+                                                        <Ellipse Width="9" Height="9" Fill="{Binding SeverityBrush}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                    <StackPanel>
+                                                    <TextBlock Text="{Binding Why}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="18,6,0,0" />
+                                                    <DockPanel Margin="18,8,0,0">
+                                                        <ui:Sparkline DockPanel.Dock="Right" Width="150" Height="38" Margin="14,0,0,0" VerticalAlignment="Top"
+                                                                      Values="{Binding Series}" Stroke="{Binding SeverityBrush}" />
+                                                        <TextBlock Text="{Binding Evidence}" FontSize="12" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="18,8,0,0">
+                                                        <Border DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" Margin="12,0,0,0" VerticalAlignment="Top"
+                                                                BorderBrush="{Binding SafetyBrush}" BorderThickness="1">
+                                                            <TextBlock Text="{Binding Safety}" FontSize="11" Foreground="{Binding SafetyBrush}" />
+                                                        </Border>
+                                                        <TextBlock TextWrapping="Wrap">
+                                                            <Run Text="{Binding [Tips.WhatToDo], Source={x:Static l:Loc.Instance}, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Do, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </DockPanel>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="12,8,0,0" AutomationProperties.Name="{l:Tr Tips.Feedback}">
+                                                        <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding Useful, Mode=OneWay}"
+                                                                      Click="TipUseful_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.Useful}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE8E1;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                                                <TextBlock Text="{l:Tr Tips.Useful}" FontSize="12" />
+                                                            </StackPanel>
+                                                        </ToggleButton>
+                                                        <ToggleButton Style="{StaticResource FeedbackButton}" Tag="{Binding}" IsChecked="{Binding NotRight, Mode=OneWay}"
+                                                                      Click="TipNotRight_Click" ToolTip="{l:Tr Tips.Feedback}" AutomationProperties.Name="{l:Tr Tips.NotRight}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE8E0;" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,1,6,0" />
+                                                                <TextBlock Text="{l:Tr Tips.NotRight}" FontSize="12" />
+                                                            </StackPanel>
+                                                        </ToggleButton>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrent}" Value="False">
+                                                    <Setter TargetName="TipFrame" Property="Opacity" Value="0.7" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
 
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Alert history: shown even when the service is down (alerts are stored by the app). -->
-                <Border x:Name="AlertsSection" Style="{StaticResource Card}" Padding="18,14" Margin="0,8,14,6">
+                <Border x:Name="AlertsSection" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,14,6"
+                        Visibility="{Binding IsDetailed, Converter={StaticResource BoolVis}}">
                     <StackPanel>
                         <TextBlock Text="{l:Tr Alerts.Title}" FontWeight="SemiBold" />
                         <TextBlock Text="{l:Tr Alerts.Empty}" Foreground="{StaticResource Muted}" Margin="0,8,0,0"

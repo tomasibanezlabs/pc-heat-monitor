@@ -53,8 +53,27 @@ public partial class MainWindow : Window
     public void Select(string componentId)
     {
         if (_vm.Cards.FirstOrDefault(c => c.Id == componentId) is { } card) _vm.Selected = card;
+        _vm.ShowDetailed(remember: false);   // an alert was clicked: show its part and the alert list, keep the user's default view
+        UpdateLayout();
         AlertsSection.BringIntoView();
     }
+
+    /// <summary>Simple view: "See details" switches to Detailed (remembered, like the switch at the top).</summary>
+    private void SeeDetails_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.IsDetailed = true;
+        MainScroll.ScrollToTop();
+    }
+
+    /// <summary>A part tile opens Detailed with that part's history selected.</summary>
+    private void Tile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: ComponentCardViewModel card }) _vm.Selected = card;
+        _vm.IsDetailed = true;
+        MainScroll.ScrollToTop();
+    }
+
+    private void OpenTaskManager_Click(object sender, RoutedEventArgs e) => DashboardViewModel.OpenTaskManager();
 
     private void TipUseful_Click(object sender, RoutedEventArgs e)
     {
