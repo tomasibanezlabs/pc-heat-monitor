@@ -59,9 +59,38 @@ public static class ProgramActivity
 
     private static readonly HashSet<string> WindowsParts = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Microsoft Defender", "Windows Update", "Windows Search", "System", "Registry", "Memory Compression",
+        WindowsGroup, "Microsoft Defender", "Windows Update", "Windows Search", "System", "Registry", "Memory Compression",
         "Explorer", "Antimalware Service Executable", "Desktop Window Manager", "dwm", "audiodg", "WmiPrvSE",
+        "svchost", "services", "wininit", "winlogon", "csrss", "smss", "lsass", "fontdrvhost", "spoolsv", "sihost",
+        "taskhostw", "RuntimeBroker", "ctfmon", "conhost", "SearchHost", "SearchIndexer", "StartMenuExperienceHost",
+        "ShellExperienceHost", "TextInputHost", "Secure System", "Interrupts", "MsMpEng", "TiWorker", "TrustedInstaller",
+        "SecurityHealthService", "WUDFHost", "dllhost", "LsaIso", "Widgets", "WidgetService", "PhoneExperienceHost",
     };
+
+    /// <summary>The one name Windows' own processes are shown under, and only when together they're Heavy (task 10).</summary>
+    public const string WindowsGroup = "Windows";
+
+    /// <summary>Windows' own processes (dwm, Memory Compression, System, Defender…): hidden from the list by default.</summary>
+    public static bool IsWindowsPart(string program) =>
+        WindowsParts.Contains(program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? program[..^4] : program);
+
+    /// <summary>
+    /// Folds Windows' own processes into one "Windows" entry, kept only when that entry is Heavy: they are part of
+    /// the PC, not something the user runs, so they only earn a row when together they really work it.
+    /// </summary>
+    public static IReadOnlyList<ProgramUsage> FoldWindows(IReadOnlyList<ProgramUsage> list, TipSettings s)
+    {
+        var win = list.Where(p => IsWindowsPart(p.Program)).ToList();
+        if (win.Count == 0) return list;
+        var rest = list.Where(p => !IsWindowsPart(p.Program)).ToList();
+        var folded = new ProgramUsage(WindowsGroup,
+            win.OrderByDescending(Weight).Select(p => p.Program).Take(6).ToList(),
+            Math.Round(win.Sum(p => p.CpuPercent), 1),
+            win.Any(p => p.GpuPercent is not null) ? Math.Round(win.Sum(p => p.GpuPercent ?? 0), 1) : null,
+            win.Any(p => p.MemoryMb is not null) ? win.Sum(p => p.MemoryMb ?? 0) : null);
+        if (Level(folded, s) == ProgramLevel.Heavy) rest.Add(folded);
+        return rest;
+    }
 
     /// <summary>
     /// Program type from its (friendly) name and the processes it ran. Games are recognised only through their

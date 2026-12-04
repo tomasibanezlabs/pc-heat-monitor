@@ -211,4 +211,62 @@ public class TopAppsTests
         Run(tracker, T0, 25, P("ffmpeg", 60));
         Assert.Equal("Program.Media", Assert.Single(tracker.Tips).Value.RuleId);
     }
+
+    // ---- task 10: Windows' own processes hidden, quiet until it matters ----
+
+    [Theory]
+    [InlineData("dwm")]
+    [InlineData("Memory Compression")]
+    [InlineData("System")]
+    [InlineData("Desktop Window Manager")]
+    [InlineData("svchost.exe")]
+    [InlineData("Microsoft Defender")]
+    public void Windows_own_processes_are_recognised(string name) => Assert.True(ProgramActivity.IsWindowsPart(name));
+
+    [Fact]
+    public void Windows_processes_are_hidden_unless_together_they_are_heavy()
+    {
+        var tracker = new TopAppsTracker(TipSettings.Recommended);
+        tracker.Update(T0, [P("dwm", 3), P("Memory Compression", 2), P("System", 1.5), P("Chrome", 2)]);
+        Assert.Equal(["Chrome"], tracker.Top.Select(p => p.Program));
+
+        tracker.Update(T0.AddSeconds(3), [P("Microsoft Defender", 20), P("svchost", 8), P("Chrome", 2)]);
+        var win = Assert.Single(tracker.Top, p => p.Program == ProgramActivity.WindowsGroup);
+        Assert.Equal(28, win.CpuPercent);                                  // grouped as one "Windows" row
+        Assert.Equal(["Microsoft Defender", "svchost"], win.Processes);
+        Assert.Equal(ProgramKind.Windows, ProgramActivity.KindOf(win));
+    }
+
+    [Fact]
+    public void All_light_is_quiet_and_a_short_burst_does_not_wake_the_list()
+    {
+        var tracker = new TopAppsTracker(TipSettings.Recommended);
+        var (_, now) = Run(tracker, T0, 120, P("Claude Code", 3), P("Chrome", 1));
+        Assert.True(tracker.Quiet);
+        Assert.Equal("Claude Code", tracker.Top[0].Program);                // "Most active" for the one line
+        Run(tracker, now, 30, P("Claude Code", 40), P("Chrome", 1));         // 30 s of Heavy: still calm
+        Assert.True(tracker.Quiet);
+    }
+
+    [Fact]
+    public void A_program_busy_for_the_set_time_wakes_the_list_and_only_busy_programs_show()
+    {
+        var tracker = new TopAppsTracker(TipSettings.Recommended);
+        var (_, now) = Run(tracker, T0, 65, P("Claude Code", 8), P("Chrome", 2), P("Spotify", 1));   // Medium for 65 s
+        Assert.False(tracker.Quiet);
+        Assert.Equal(["Claude Code"], tracker.Notable.Select(p => p.Program));
+        Assert.Empty(tracker.Tips);                                          // Medium: no tip, just visible
+        Run(tracker, now, 30, P("Claude Code", 1), P("Chrome", 2));          // calms down (past the grace): quiet again
+        Assert.True(tracker.Quiet);
+    }
+
+    [Fact]
+    public void A_heavy_program_with_a_tip_is_in_the_notable_list()
+    {
+        var tracker = new TopAppsTracker(TipSettings.Recommended);
+        Run(tracker, T0, 70, P("Claude Code", 40), P("Chrome", 2));
+        var p = Assert.Single(tracker.Notable);
+        Assert.Equal("Claude Code", p.Program);
+        Assert.True(tracker.Tips.ContainsKey("Claude Code"));
+    }
 }

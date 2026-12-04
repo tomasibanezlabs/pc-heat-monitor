@@ -33,5 +33,5 @@ installer/Output/
 /PROGRESS-TEMPLATE.md
 /CONTEXT.md
 /instructions/
-/docs/screenshots/0*/
+/docs/screenshots/[0-9]*/
 /.claude/

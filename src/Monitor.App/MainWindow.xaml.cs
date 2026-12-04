@@ -31,6 +31,8 @@ public partial class MainWindow : Window
     private void Card_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: ComponentCardViewModel card }) _vm.Selected = card;
+        // Simple: a card opens Detailed with that part's history (task 09); Detailed: it just selects the history.
+        if (_vm.IsSimple) { _vm.IsDetailed = true; MainScroll.ScrollToTop(); }
     }
 
     /// <summary>Scrolls the dashboard to the bottom (alert history); used by screenshots.</summary>
@@ -61,14 +63,6 @@ public partial class MainWindow : Window
     /// <summary>Simple view: "See details" switches to Detailed (remembered, like the switch at the top).</summary>
     private void SeeDetails_Click(object sender, RoutedEventArgs e)
     {
-        _vm.IsDetailed = true;
-        MainScroll.ScrollToTop();
-    }
-
-    /// <summary>A part tile opens Detailed with that part's history selected.</summary>
-    private void Tile_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: ComponentCardViewModel card }) _vm.Selected = card;
         _vm.IsDetailed = true;
         MainScroll.ScrollToTop();
     }

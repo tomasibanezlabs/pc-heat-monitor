@@ -35,6 +35,27 @@ public sealed class InverseBoolVisibilityConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>
+/// Part cards per row (task 10): as many as fit at a minimum width (Simple 170 px, Detailed 210 px, plus the 12 px gap),
+/// never more than there are cards, so every card has the same size and none is cut.
+/// Values: available width, number of visible cards, Detailed (bool).
+/// </summary>
+public sealed class CardColumnsConverter : IMultiValueConverter
+{
+    public const double SimpleMin = 170, DetailedMin = 210, Gap = 12;
+
+    public static int Columns(double width, int cards, bool detailed)
+    {
+        if (cards <= 0 || double.IsNaN(width) || width <= 0) return 1;
+        var fit = (int)Math.Floor(width / ((detailed ? DetailedMin : SimpleMin) + Gap));
+        return Math.Clamp(fit, 1, cards);
+    }
+
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        Columns(values.Length > 0 && values[0] is double w ? w : 0, values.Length > 1 && values[1] is int n ? n : 0, values.Length > 2 && values[2] is true);
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 public sealed class InverseBoolConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is not true;

@@ -25,36 +25,54 @@ public class ViewsTests
         Assert.Single(root.Descendants(X + "StackPanel"), e => (string?)e.Attribute("Visibility") == $"{{Binding {view}, Converter={{StaticResource BoolVis}}}}");
 
     [Fact]
-    public void Detailed_alone_has_history_most_stressed_episodes_and_full_cards()
+    public void Detailed_alone_has_history_most_stressed_and_episodes()
     {
         var root = Dashboard();
-        var simple = ViewPanel(root, "IsSimple").ToString();
         var detailed = ViewPanel(root, "IsDetailed").ToString();
-        foreach (var only in new[] { "HistoryChart", "StressRows", "Episodes", "CardTemplate", "TipsSection", "Stress.Explain" })
-        {
+        foreach (var only in new[] { "HistoryChart", "StressRows", "Episodes", "Stress.Explain" })
             Assert.Contains(only, detailed);
-            Assert.DoesNotContain(only, simple);
-        }
-        foreach (var only in new[] { "TileTemplate", "SimpleTips", "SeeDetails_Click" })
-        {
-            Assert.Contains(only, simple);
-            Assert.DoesNotContain(only, detailed);
-        }
+        Assert.DoesNotContain("CardTemplate", detailed);                      // the cards are shared, not Detailed-only
+        Assert.DoesNotContain("TileTemplate", root.ToString());               // one card for both views (task 10)
     }
 
+    private static List<XElement> LiveContent(XElement root) =>
+        root.Descendants(X + "StackPanel")
+            .Single(e => (string?)e.Attribute("Visibility") == "{Binding ShowCards, Converter={StaticResource BoolVis}}")
+            .Elements().ToList();
+
     [Fact]
-    public void Both_views_start_with_whats_using_your_pc_and_only_Detailed_has_the_number_strip()
+    public void Parts_come_first_then_tips_then_a_quiet_apps_line_and_no_number_strip()
     {
         var root = Dashboard();
-        var live = root.Descendants(X + "StackPanel")
-            .Single(e => (string?)e.Attribute("Visibility") == "{Binding ShowCards, Converter={StaticResource BoolVis}}");
-        var first = live.Elements().First();
-        Assert.Contains("TopAppTemplate", first.ToString());             // the widget comes first, outside both view panels
-        var strip = root.Descendants(X + "ItemsControl").Single(e => (string?)e.Attribute("ItemsSource") == "{Binding KeyNumbers}");
-        Assert.Equal("{Binding IsDetailed, Converter={StaticResource BoolVis}}", (string?)strip.Attribute("Visibility"));
+        var live = LiveContent(root);
+        Assert.Equal("PartCards", (string?)live[0].Attribute(XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name"));
+        // Busy program: right under the parts. Quiet: after the tips.
+        Assert.Equal("{Binding TopAppsAttention, Converter={StaticResource BoolVis}}", (string?)live[1].Attribute("Visibility"));
+        Assert.Equal("{Binding ShowSimpleTips, Converter={StaticResource BoolVis}}", (string?)live[2].Attribute("Visibility"));
+        Assert.Equal("{Binding ShowDetailedTips, Converter={StaticResource BoolVis}}", (string?)live[3].Attribute("Visibility"));
+        Assert.Equal("{Binding TopAppsQuiet, Converter={StaticResource BoolVis}}", (string?)live[4].Attribute("Visibility"));
+        Assert.DoesNotContain("KeyNumbers", root.ToString());                 // the strip repeated the cards
+        Assert.DoesNotContain("Initial", root.ToString());                    // no letter avatars
         var alerts = root.Descendants(X + "Border").Single(e => (string?)e.Attribute(XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name") == "AlertsSection");
         Assert.Equal("{Binding IsDetailed, Converter={StaticResource BoolVis}}", (string?)alerts.Attribute("Visibility"));
     }
+
+    [Theory]
+    [InlineData(952, 5, false, 5)]   // 1024×768 window, Simple: five parts in one row
+    [InlineData(952, 5, true, 4)]    // Detailed: wider cards, same size everywhere
+    [InlineData(1850, 4, true, 4)]   // maximized: never more columns than cards
+    [InlineData(300, 5, false, 1)]
+    [InlineData(952, 0, false, 1)]
+    public void Cards_per_row_fit_the_window(double width, int cards, bool detailed, int expected) =>
+        Assert.Equal(expected, PcHeatMonitor.App.Ui.CardColumnsConverter.Columns(width, cards, detailed));
+
+    [Theory]
+    [InlineData(0.0, false, false)]
+    [InlineData(0.2, false, false)]
+    [InlineData(3.0, false, true)]
+    [InlineData(0.0, true, true)]
+    public void Gpu_share_shows_only_when_used_or_with_a_graphics_card(double gpu, bool dedicated, bool shown) =>
+        Assert.Equal(shown, DashboardViewModel.ShowGpu(gpu, dedicated));
 
     private static (ComponentStatus Status, ComponentSnapshot Snapshot) Part(string id, string name, ComponentKind kind, params SensorReading[] sensors)
     {
@@ -63,31 +81,26 @@ public class ViewsTests
     }
 
     [Fact]
-    public void The_number_strip_shows_cpu_temp_load_clock_power_ssd_ram_and_fan()
+    public void Cards_have_a_friendly_title_the_model_as_subtitle_and_one_plain_line()
     {
         Loc.Instance.SetLanguage("en");
-        var parts = new[]
-        {
-            Part("/cpu/0", "Ryzen", ComponentKind.Cpu,
-                new("/cpu/t", "Tctl", SensorKind.Temperature, 61, SensorRole.CpuPackageTemp),
-                new("/cpu/l", "Total", SensorKind.Load, 12, SensorRole.CpuTotalLoad),
-                new("/cpu/c", "Core 1", SensorKind.Clock, 4070, SensorRole.CpuCoreClock),
-                new("/cpu/p", "Package", SensorKind.Power, 45, SensorRole.CpuPackagePower)),
-            Part("/nvme/0", "NVMe", ComponentKind.Storage, new SensorReading("/nvme/t", "Temp", SensorKind.Temperature, 39, SensorRole.StorageTemp)),
-            Part("/ram", "Memory", ComponentKind.Memory,
-                new("/ram/l", "Load", SensorKind.Load, 58, SensorRole.MemoryLoad),
-                new("/ram/u", "Used", SensorKind.Data, 9.0, SensorRole.MemoryUsed),
-                new("/ram/a", "Available", SensorKind.Data, 6.3, SensorRole.MemoryAvailable)),
-            Part("/mb", "Board", ComponentKind.Motherboard, new SensorReading("/mb/f", "Fan #1", SensorKind.Fan, 1718, SensorRole.CaseFan)),
-        };
-        var strip = DashboardViewModel.KeyNumbersFor([.. parts.Select(p => p.Status)], id => parts.First(p => p.Snapshot.Id == id).Snapshot);
-        Assert.Equal(["CPU", "SSD", "RAM", "Fan"], strip.Select(k => k.Label));
-        Assert.Contains("61", strip[0].Value);
-        Assert.Contains("12", strip[0].Value);
-        Assert.Contains("GHz", strip[0].Value);
-        Assert.Contains("45", strip[0].Value);
-        Assert.Contains("15.3", strip[2].Value);   // used + available = total
-        Assert.Contains("1,718", strip[3].Value);
+        var (s, c) = Part("/nvme/0", "Samsung SSD 980 PRO 1TB with a long model name", ComponentKind.Storage,
+            new SensorReading("/nvme/t", "Temperature", SensorKind.Temperature, 39, SensorRole.StorageTemp, new SensorLimit(70, null, LimitSource.Default)),
+            new SensorReading("/nvme/l", "Used Space", SensorKind.Load, 41, SensorRole.StorageActivity));
+        var card = new ComponentCardViewModel(s.ComponentId);
+        card.Update(s, c);
+        Assert.Equal("Storage", card.CardTitle);
+        Assert.Equal("Samsung SSD 980 PRO 1TB with a long model name", card.Model);   // whole, wrapped in the UI
+        Assert.Equal("Plenty of room", card.PlainLine);
+        Assert.NotEqual("", card.Headroom);                                   // Detailed's small lines: the limit
+    }
+
+    [Fact]
+    public void Cards_keep_a_fixed_order_by_kind()
+    {
+        var kinds = new[] { ComponentKind.Motherboard, ComponentKind.Memory, ComponentKind.Storage, ComponentKind.Gpu, ComponentKind.Cpu };
+        Assert.Equal([ComponentKind.Cpu, ComponentKind.Gpu, ComponentKind.Storage, ComponentKind.Memory, ComponentKind.Motherboard],
+            kinds.OrderBy(DashboardViewModel.KindOrder));
     }
 
     [Fact]
@@ -99,5 +112,8 @@ public class ViewsTests
         var card = new ComponentCardViewModel(s.ComponentId);
         card.Update(s, c);
         Assert.False(card.ShowTile);
+        Assert.True(card.IsIntegrated);
+        Assert.Equal(Loc.T("Simple.IntegratedGpu"), card.PlainLine);         // no "No reading" look
+        Assert.Equal("", card.Note);
     }
 }

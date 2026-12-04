@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <Product>PC Heat Monitor</Product>
-    <Version>0.2.0-beta.4</Version>
+    <Version>0.2.0-beta.5</Version>
     <WebsiteUrl>https://pcheatmonitor.netlify.app</WebsiteUrl>
     <RepositoryUrl>https://github.com/tomasibanezlabs/pc-heat-monitor</RepositoryUrl>
     <Company>PC Heat Monitor contributors</Company>

@@ -328,7 +328,7 @@
   "Plain.MemoryFine": "Hay memoria libre de sobra",
   "Plain.MemoryBusy": "La memoria se está llenando",
   "Status.Info": "Info",
-  "Simple.IntegratedGpu": "Comparte la refrigeración del procesador. Mirá Procesador.",
+  "Simple.IntegratedGpu": "Integrada en el procesador: mirá Procesador",
   "Tips.WhyToggle": "¿Por qué?",
   "Tip.WhoHeatedItUp.Short": "{1} calentó tu {0}",
   "Tip.WhoHeatedItUp.Line": "Pico de {0} durante {1}. Normal en una compilación o un juego: no hay nada que hacer.",
@@ -388,12 +388,8 @@
   "TipSetting.ProgramHeavyGpuAtLeast": "Programas: pesado desde esta parte de la GPU (%)",
   "TipSetting.ProgramHeavySeconds": "Programas: consejo después de estar pesado este tiempo (s)",
   "TipSetting.ProgramTipCooldownMinutes": "Programas: no repetir un consejo antes de (min)",
-  "Strip.Cpu": "CPU",
-  "Strip.Gpu": "GPU",
-  "Strip.Ssd": "SSD",
-  "Strip.Drive": "Disco",
-  "Strip.Ram": "RAM",
-  "Strip.RamValue": "{0} de {1}",
-  "Strip.Fan": "Ventilador",
-  "Part.Your": "tu {0}"
+  "Part.Your": "tu {0}",
+  "TopApps.Quiet": "No hay nada pesado en marcha. Lo más activo: {0}.",
+  "TopApps.ShowAll": "Ver los programas más activos",
+  "TopApps.TrendOpen": "Hacé clic en un programa para ver sus últimos 5 minutos y lo que abrió."
 }

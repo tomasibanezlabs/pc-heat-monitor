@@ -328,7 +328,7 @@
   "Plain.MemoryFine": "Plenty of free memory",
   "Plain.MemoryBusy": "Memory is filling up",
   "Status.Info": "Info",
-  "Simple.IntegratedGpu": "Shares the processor's cooling. See Processor.",
+  "Simple.IntegratedGpu": "Built into the processor: see Processor",
   "Tips.WhyToggle": "Why?",
   "Tip.WhoHeatedItUp.Short": "{1} warmed up your {0}",
   "Tip.WhoHeatedItUp.Line": "Peak {0} for {1}. Normal for a build or a game: nothing to do.",
@@ -388,12 +388,8 @@
   "TipSetting.ProgramHeavyGpuAtLeast": "Programs: Heavy from this share of the GPU (%)",
   "TipSetting.ProgramHeavySeconds": "Programs: tip after being Heavy this long (s)",
   "TipSetting.ProgramTipCooldownMinutes": "Programs: don't repeat a tip within (min)",
-  "Strip.Cpu": "CPU",
-  "Strip.Gpu": "GPU",
-  "Strip.Ssd": "SSD",
-  "Strip.Drive": "Drive",
-  "Strip.Ram": "RAM",
-  "Strip.RamValue": "{0} of {1}",
-  "Strip.Fan": "Fan",
-  "Part.Your": "your {0}"
+  "Part.Your": "your {0}",
+  "TopApps.Quiet": "Nothing heavy running right now. Most active: {0}.",
+  "TopApps.ShowAll": "Show top apps",
+  "TopApps.TrendOpen": "Click a program for its last 5 minutes and what it launched."
 }

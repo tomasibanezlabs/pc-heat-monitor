@@ -47,8 +47,8 @@ public sealed class TopAppsTracker(TipSettings settings)
         if (now - _last < Refresh) return false;
         _last = now;
         Available = programs is not null;
-        var list = (programs ?? []).Where(p => !ProgramActivity.IsExcluded(p.Program))
-            .GroupBy(p => p.Program).Select(g => g.First()).ToList();
+        var list = ProgramActivity.FoldWindows((programs ?? []).Where(p => !ProgramActivity.IsExcluded(p.Program))
+            .GroupBy(p => p.Program).Select(g => g.First()).ToList(), Settings);
 
         // History for every listed program; drop programs not seen for the whole span.
         foreach (var p in list)
@@ -74,7 +74,30 @@ public sealed class TopAppsTracker(TipSettings settings)
         Top = top;
 
         UpdateTips(now, list);
+        UpdateBusy(now, list);
+        Notable = top.Where(p => _tips.ContainsKey(p.Program)
+                || (_busy.TryGetValue(p.Program, out var b) && now - b.Since >= TimeSpan.FromSeconds(Settings.ProgramHeavySeconds)))
+            .Take(5).ToList();
         return true;
+    }
+
+    /// <summary>
+    /// Programs that have been Medium or Heavy for the tip wait (<see cref="TipSettings.ProgramHeavySeconds"/>) or have a
+    /// tip, in list order. Empty = quiet: the dashboard shows one line instead of the list (task 10).
+    /// </summary>
+    public IReadOnlyList<ProgramUsage> Notable { get; private set; } = [];
+
+    /// <summary>True when nothing has been busy for long: "What's using your PC" stays one quiet line.</summary>
+    public bool Quiet => Notable.Count == 0;
+
+    private readonly Dictionary<string, (DateTimeOffset Since, DateTimeOffset LastHigh)> _busy = new();
+
+    private void UpdateBusy(DateTimeOffset now, IReadOnlyList<ProgramUsage> list)
+    {
+        foreach (var p in list.Where(p => LevelOf(p) >= ProgramLevel.Medium))
+            _busy[p.Program] = _busy.TryGetValue(p.Program, out var b) ? (b.Since, now) : (now, now);
+        foreach (var (name, b) in _busy.ToList())
+            if (b.LastHigh != now && now - b.LastHigh >= Grace) _busy.Remove(name);
     }
 
     private sealed class Streak

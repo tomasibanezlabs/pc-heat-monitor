@@ -30,7 +30,10 @@ public sealed partial class DashboardViewModel
     private string _bottleneckTitle = "", _bottleneckBody = "", _bottleneckEvidence = "";
     private bool _showBottleneck;
 
-    public IReadOnlyList<TipRowViewModel> TipRows { get => _tipRows; private set { if (Set(ref _tipRows, value)) Raise(nameof(NoTips)); Raise(nameof(SimpleTips)); } }
+    public IReadOnlyList<TipRowViewModel> TipRows { get => _tipRows; private set { if (Set(ref _tipRows, value)) Raise(nameof(NoTips)); Raise(nameof(SimpleTips)); Raise(nameof(ShowSimpleTips)); Raise(nameof(ShowDetailedTips)); } }
+    /// <summary>Tips show only when there is one (task 10): nothing at all otherwise.</summary>
+    public bool ShowSimpleTips => IsSimple && !NoTips;
+    public bool ShowDetailedTips => IsDetailed && !NoTips;
     /// <summary>Simple view: at most two tips, one line each (task 09).</summary>
     public IReadOnlyList<TipRowViewModel> SimpleTips => [.. TipRows.Take(2)];
     public bool NoTips => TipRows.Count == 0;

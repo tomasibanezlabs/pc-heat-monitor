@@ -28,8 +28,6 @@ public abstract class ObservableObject : INotifyPropertyChanged
 /// <summary>One sensor row in a card's "All sensors" list.</summary>
 public sealed record SensorRow(string Name, string Value);
 
-/// <summary>One number in the Detailed view's strip: "CPU  53 °C · 12 % · 4.07 GHz · 13 W".</summary>
-public sealed record KeyNumber(string Label, string Value, Brush Brush);
 
 /// <summary>One component card. Updated in place every second (no flicker, keeps expanded state).</summary>
 public sealed class ComponentCardViewModel(string id) : ObservableObject
@@ -97,6 +95,8 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         } : "";
         if (s.LimitedByOtherSensor && Headroom.Length > 0)
             Headroom = $"{s.LimitingSensor} {Format.Temp(s.LimitingTemperature)}: {Headroom}";
+        // Never break a line between "°" and "C" in the narrow cards (task 10): a word joiner keeps them together.
+        Headroom = Headroom.Replace("°", "°⁠");
         TypicalLimit = limiting?.Source == LimitSource.Default;
         Metrics = Format.Metrics(s);
         Note = Format.ReasonNote(s.Reason) ?? "";
@@ -131,11 +131,31 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
         }
     }
 
+    // Task 10: one card for both views. Friendly name as the title, the model as a small grey subtitle (wrapped, never
+    // cut), the big number, the pill and one plain line; Detailed adds limit, load/clock/power and fan as small lines.
+    private string _cardTitle = "", _model = "", _plainLine = "", _fanLine = "";
+    private bool _isIntegrated;
+    public string CardTitle { get => _cardTitle; private set => Set(ref _cardTitle, value); }
+    public string Model { get => _model; private set => Set(ref _model, value); }
+    public string PlainLine { get => _plainLine; private set => Set(ref _plainLine, value); }
+    public string FanLine { get => _fanLine; private set => Set(ref _fanLine, value); }
+    /// <summary>Integrated graphics: no number of its own, just "Built into the processor: see Processor".</summary>
+    public bool IsIntegrated { get => _isIntegrated; private set => Set(ref _isIntegrated, value); }
+
     private void UpdateSimple(ComponentStatus s, ComponentSnapshot? c)
     {
         Kind = s.Kind;
         var integratedGpu = s.Kind == ComponentKind.Gpu && s.Temperature is null && DashboardViewModel.IsIntegratedGpu(c);
         FriendlyTitle = Friendly.Title(s.Kind, s.ComponentId, s.Name);
+        CardTitle = Friendly.Short(s.Kind);
+        Model = s.Kind == ComponentKind.Memory ? "" : s.Name;
+        IsIntegrated = integratedGpu;
+        Metrics = Format.Metrics(s with { Fan = null });
+        FanLine = s.Fan is { } fan ? Loc.T("Metric.Fan", $"{fan.ToString("N0", Loc.Instance.Culture)}{Format.Nb}RPM") : "";
+        PlainLine = integratedGpu ? Loc.T("Simple.IntegratedGpu")
+            : s.Status == HeatStatus.Unknown && s.Temperature is not null ? Loc.T("Plain.NoLimit")
+            : Friendly.Line(s.Status);
+        if (integratedGpu) Note = "";
         SimpleStatusWord = Format.StatusWord(s.Status);
         ShowTile = !integratedGpu;
         if (s.Kind == ComponentKind.Memory && s.Temperature is null && s.Load is { } load)
@@ -144,6 +164,11 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
             var busy = load >= 85;
             SimpleStatusWord = Format.StatusWord(busy ? HeatStatus.Warm : HeatStatus.Fine);
             StatusBrush = Format.StatusBrush(busy ? HeatStatus.Warm : HeatStatus.Fine);
+            // "9.6 GB of 32 GB in use"
+            PlainLine = c?.Get(SensorRole.MemoryUsed) is { } u && c.Get(SensorRole.MemoryAvailable) is { } f
+                ? Loc.T("Card.MemoryUsed", Format.Sensor(SensorKind.Data, u), Format.Sensor(SensorKind.Data, u + f))
+                : Loc.T(busy ? "Plain.MemoryBusy" : "Plain.MemoryFine");
+            Metrics = "";
         }
         // A temperature without a limit (motherboard): "Info", not "No reading".
         else if (s.Status == HeatStatus.Unknown && s.Temperature is not null) SimpleStatusWord = Loc.T("Status.Info");
@@ -259,7 +284,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         set
         {
             if (!Set(ref _isSimple, value)) return;
-            Raise(nameof(IsDetailed));
+            RaiseView();
             if (CurrentSettings is { } s) { s.DetailedView = !value; s.Save(); }
             UpdateHistoryTitle();
         }
@@ -271,39 +296,28 @@ public sealed partial class DashboardViewModel : ObservableObject
     {
         if (remember) { IsDetailed = true; return; }
         if (!Set(ref _isSimple, false, nameof(IsSimple))) return;
-        Raise(nameof(IsDetailed));
+        RaiseView();
         UpdateHistoryTitle();
     }
 
-    private IReadOnlyList<KeyNumber> _keyNumbers = [];
-    /// <summary>Detailed view's strip under the headline: CPU temp + load + clock + power, SSD, RAM, fan (task 09).</summary>
-    public IReadOnlyList<KeyNumber> KeyNumbers { get => _keyNumbers; private set { if (!value.SequenceEqual(_keyNumbers)) Set(ref _keyNumbers, value); } }
-
-    internal static IReadOnlyList<KeyNumber> KeyNumbersFor(IReadOnlyList<ComponentStatus> shown, Func<string, ComponentSnapshot?> snapshotOf)
+    private void RaiseView()
     {
-        var c = Loc.Instance.Culture;
-        var list = new List<KeyNumber>();
-        string Pct(double v) => $"{v.ToString("0", c)}{Format.Nb}%";
-        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Cpu) is { } cpu)
-        {
-            var parts = new List<string> { Format.Temp(cpu.Temperature) };
-            if (cpu.Load is { } l) parts.Add(Pct(l));
-            if (cpu.Clock is { } mhz and > 0) parts.Add(Format.Clock(mhz));
-            if (cpu.Power is { } w and > 0) parts.Add($"{w.ToString("0", c)}{Format.Nb}W");
-            list.Add(new(Loc.T("Strip.Cpu"), string.Join("  ·  ", parts), Format.StatusBrush(cpu.Status)));
-        }
-        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Gpu && s.Temperature is not null) is { } gpu)
-            list.Add(new(Loc.T("Strip.Gpu"), gpu.Load is { } gl ? $"{Format.Temp(gpu.Temperature)}  ·  {Pct(gl)}" : Format.Temp(gpu.Temperature), Format.StatusBrush(gpu.Status)));
-        if (shown.Where(s => s.Kind == ComponentKind.Storage && s.Temperature is not null).OrderByDescending(s => s.Temperature).FirstOrDefault() is { } disk)
-            list.Add(new(Loc.T(Friendly.IsSsd(disk.ComponentId, disk.Name) ? "Strip.Ssd" : "Strip.Drive"), Format.Temp(disk.Temperature), Format.StatusBrush(disk.Status)));
-        if (shown.FirstOrDefault(s => s.Kind == ComponentKind.Memory) is { } ram
-            && snapshotOf(ram.ComponentId) is { } rc && rc.Get(SensorRole.MemoryUsed) is { } used && rc.Get(SensorRole.MemoryAvailable) is { } free)
-            list.Add(new(Loc.T("Strip.Ram"), Loc.T("Strip.RamValue", Format.Sensor(SensorKind.Data, used), Format.Sensor(SensorKind.Data, used + free)),
-                Format.StatusBrush(HeatStatus.Unknown)));
-        if (shown.Select(s => s.Fan).Where(f => f is > 0).Max() is { } fan)
-            list.Add(new(Loc.T("Strip.Fan"), $"{fan.ToString("N0", c)}{Format.Nb}RPM", Format.StatusBrush(HeatStatus.Unknown)));
-        return list;
+        Raise(nameof(IsDetailed));
+        Raise(nameof(ShowSimpleTips));
+        Raise(nameof(ShowDetailedTips));
+        VisibleCards = CountVisibleCards();
     }
+
+    private int _visibleCards;
+    /// <summary>How many part cards show in the current view (Simple folds integrated graphics into Processor).</summary>
+    public int VisibleCards { get => _visibleCards; private set => Set(ref _visibleCards, value); }
+    private int CountVisibleCards() => IsSimple ? Cards.Count(c => c.ShowTile) : Cards.Count;
+
+    internal static int KindOrder(ComponentKind k) => k switch
+    {
+        ComponentKind.Cpu => 0, ComponentKind.Gpu => 1, ComponentKind.Storage => 2, ComponentKind.Memory => 3,
+        ComponentKind.Motherboard => 4, _ => 5,
+    };
 
     private string _subSummary = "";
     /// <summary>One plain sentence under the headline: the hottest part and what to do.</summary>
@@ -368,7 +382,8 @@ public sealed partial class DashboardViewModel : ObservableObject
             card.Update(s, byId.GetValueOrDefault(s.ComponentId));
         }
         foreach (var gone in Cards.Where(c => shown.All(s => s.ComponentId != c.Id)).ToList()) Cards.Remove(gone);
-        var order = Cards.OrderByDescending(c => c.Status).ThenByDescending(c => c.SortTemperature).ThenBy(c => c.Title).ToList();
+        // A fixed order by kind (task 10): cards never jump around; the status line already names the hottest part.
+        var order = Cards.OrderBy(c => KindOrder(c.Kind)).ThenBy(c => c.Title, StringComparer.Ordinal).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
         for (var i = 0; i < order.Count; i++)
         {
             var at = Cards.IndexOf(order[i]);
@@ -386,7 +401,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
         else { Summary = SummaryFor(worst); SummaryBrush = Format.StatusBrush(worst.Status); }
         SubSummary = worst is null ? "" : Friendly.SubSummary(worst);
-        KeyNumbers = KeyNumbersFor(shown, id => byId.GetValueOrDefault(id));
+        VisibleCards = CountVisibleCards();
         // The missing-CPU-driver warning has its own calm card with an [Install driver] button (task 07).
         const string driverWarning = "CpuTemperatureUnavailable";
         UpdateDriverState(payload.Service.Warnings.Contains(driverWarning));
