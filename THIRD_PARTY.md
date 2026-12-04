@@ -4,6 +4,12 @@ PC Heat Monitor's own code is MIT-licensed (see `LICENSE`). It uses these compon
 Versions are pinned in `Directory.Packages.props` (direct) or resolved from them (transitive), listed from
 `dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25.
 
+## Original artwork
+
+| Asset | Licence | Where |
+|---|---|---|
+| PC Heat Monitor logo (heat gauge on a dark tile: `assets/brand/pc-heat-monitor-logo.svg`, `app.ico`, `icon-*.png`, `site/favicon.svg`) | MIT, same as the code | Original artwork made for this project (2026-12-04) |
+
 ## Shipped in the installer
 
 | Component | Version | Licence | Used for | Source |

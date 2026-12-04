@@ -7,7 +7,11 @@
         Style="{StaticResource AppWindow}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="28,24">
-        <TextBlock Text="{l:Tr Welcome.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <DockPanel>
+            <Image Source="pack://application:,,,/PcHeatMonitor;component/Assets/logo-128.png" Width="56" Height="56" Margin="0,0,14,0"
+                   RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="" VerticalAlignment="Center" />
+            <TextBlock Text="{l:Tr Welcome.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </DockPanel>
         <TextBlock Text="{l:Tr Welcome.What}" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="15" />
 
         <StackPanel Margin="0,18,0,0">

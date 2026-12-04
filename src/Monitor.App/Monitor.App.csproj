@@ -9,6 +9,8 @@
     <!-- File description = the name Windows shows for our notifications (from the single source in Directory.Build.props). -->
     <AssemblyTitle>$(Product)</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Logo (task 08): exe, title bars, taskbar, Start menu shortcut. Master art in assets/brand/. -->
+    <ApplicationIcon>..\..\assets\brand\app.ico</ApplicationIcon>
     <!-- Windows 10 1809+: needed by the toast notification APIs (unpackaged apps). -->
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
   </PropertyGroup>
@@ -17,6 +19,11 @@
     <EmbeddedResource Include="Localization\Strings.*.json" LogicalName="%(Filename)%(Extension)" WithCulture="false" />
     <!-- The licence list shown in About is the one this build ships with. -->
     <EmbeddedResource Include="..\..\THIRD_PARTY.md" LogicalName="THIRD_PARTY.md" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Window icons (title bar, taskbar) and the logo in About / Welcome. -->
+    <Resource Include="..\..\assets\brand\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\..\assets\brand\icon-128.png" Link="Assets\logo-128.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="H.NotifyIcon.Wpf" />

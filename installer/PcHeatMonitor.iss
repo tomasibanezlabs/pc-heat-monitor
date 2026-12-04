@@ -34,6 +34,8 @@ OutputBaseFilename=PC-Heat-Monitor-Setup-{#AppVersion}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+; Logo (task 08): the setup exe's own icon. Apps & features and the Start menu shortcut use the app exe's icon.
+SetupIconFile=..\assets\brand\app.ico
 UninstallDisplayIcon={app}\PcHeatMonitor.exe
 UninstallDisplayName={#AppName}
 CloseApplications=yes

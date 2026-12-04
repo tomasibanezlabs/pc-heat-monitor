@@ -35,6 +35,8 @@
             <Setter Property="FontFamily" Value="Segoe UI" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <!-- Logo in every title bar and taskbar button (task 08). The tray icon stays the live temperature. -->
+            <Setter Property="Icon" Value="pack://application:,,,/PcHeatMonitor;component/Assets/app.ico" />
         </Style>
 
         <Style x:Key="PrimaryButton" TargetType="Button">
