@@ -33,7 +33,8 @@ public sealed class SamplingWorker(
                 // Synthetic sensors get synthetic programs too: demos and screenshots never show the real PC's programs.
                 var programs = tick++ % 2 != 0 ? null
                     : provider is SyntheticProvider synthetic ? SyntheticPrograms.Sample(synthetic.Scenario, snapshot.Timestamp)
-                    : processes.Sample(snapshot.Timestamp, state.WantsGpuAttribution(statuses));
+                    // GPU per program every time (task 09: measured ~1 ms extra per sample, ~0.005 % of the PC).
+                    : processes.Sample(snapshot.Timestamp, includeGpu: true);
                 state.Update(snapshot, statuses, Warnings(snapshot), programs);
                 failures = 0;
             }

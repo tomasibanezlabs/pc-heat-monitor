@@ -4,8 +4,9 @@ using PcHeatMonitor.Core.Tips;
 
 namespace PcHeatMonitor.Service.Processes;
 
-/// <summary>One program's usage over one sampling interval.</summary>
-public sealed record ProgramTick(string Program, IReadOnlyList<string> Processes, double CpuSeconds, double CpuPercent, double? GpuPercent);
+/// <summary>One program's usage over one sampling interval (memory: private working set of all its processes).</summary>
+public sealed record ProgramTick(string Program, IReadOnlyList<string> Processes, double CpuSeconds, double CpuPercent, double? GpuPercent,
+    double MemoryMb = 0);
 
 /// <summary>Usage of every program over one interval (~2 s).</summary>
 public sealed record ProgramSample(DateTimeOffset Time, double IntervalSeconds, IReadOnlyList<ProgramTick> Programs);
@@ -24,6 +25,8 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor>? log = null) : IDispo
     private DateTimeOffset? _lastTime;
     private PerformanceCounterCategory? _gpuCategory;
     private bool _gpuUnavailable;
+    /// <summary>Processes using no CPU/GPU in an interval are still grouped when they hold at least this much memory.</summary>
+    private const long MinMemoryBytes = 20L * 1024 * 1024;
 
     public ProgramSample? Sample(DateTimeOffset now, bool includeGpu)
     {
@@ -42,7 +45,7 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor>? log = null) : IDispo
         _lastTime = now;
         var cores = Environment.ProcessorCount;
         var current = new Dictionary<(int, long), long>(procs.Count);
-        var groups = new Dictionary<string, (double Cpu, double Gpu, Dictionary<string, double> Members)>();
+        var groups = new Dictionary<string, (double Cpu, double Gpu, long Memory, Dictionary<string, double> Members)>();
         var roots = new Dictionary<int, string>();
 
         foreach (var p in procs)
@@ -52,13 +55,14 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor>? log = null) : IDispo
             if (ProgramGrouping.IsIdle(p)) continue;
             var cpuDelta = _lastCpu.TryGetValue(key, out var prev) ? Math.Max(0, p.CpuTime100ns - prev) / 1e7 : 0;
             var gpuPct = gpu?.GetValueOrDefault(p.Pid) ?? 0;
-            if (cpuDelta <= 0 && gpuPct <= 0) continue;
+            // Idle processes still count for memory ("What's using your PC"), if they hold a noticeable amount.
+            if (cpuDelta <= 0 && gpuPct <= 0 && p.PrivateBytes < MinMemoryBytes) continue;
 
             if (!roots.TryGetValue(p.Pid, out var label))
                 roots[p.Pid] = label = ProgramGrouping.RootOf(p.Pid, byPid, Refine).Label;
-            if (!groups.TryGetValue(label, out var g)) g = (0, 0, new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase));
+            if (!groups.TryGetValue(label, out var g)) g = (0, 0, 0, new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase));
             g.Members[p.Name] = g.Members.GetValueOrDefault(p.Name) + cpuDelta + gpuPct / 100;
-            groups[label] = (g.Cpu + cpuDelta, g.Gpu + gpuPct, g.Members);
+            groups[label] = (g.Cpu + cpuDelta, g.Gpu + gpuPct, g.Memory + p.PrivateBytes, g.Members);
         }
 
         // Forget processes that exited.
@@ -72,7 +76,8 @@ public sealed class ProcessMonitor(ILogger<ProcessMonitor>? log = null) : IDispo
                 kv.Value.Members.OrderByDescending(m => m.Value).Select(m => m.Key).Take(6).ToList(),
                 kv.Value.Cpu,
                 Math.Round(kv.Value.Cpu / (interval * cores) * 100, 1),
-                gpu is null ? null : Math.Round(Math.Min(100, kv.Value.Gpu), 1)))
+                gpu is null ? null : Math.Round(Math.Min(100, kv.Value.Gpu), 1),
+                Math.Round(kv.Value.Memory / 1048576.0)))
             .OrderByDescending(t => t.CpuPercent + (t.GpuPercent ?? 0))
             .ToList();
         return new ProgramSample(now, interval, ticks);
@@ -162,6 +167,7 @@ public sealed class ProgramAccumulator
         _samples++;
         foreach (var t in s.Programs)
         {
+            if (t.CpuSeconds <= 0 && (t.GpuPercent ?? 0) <= 0) continue;   // memory only: didn't heat anything
             var cur = _programs.GetValueOrDefault(t.Program, (0, 0, 0, new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)));
             foreach (var m in t.Processes) cur.Members[m] = cur.Members.GetValueOrDefault(m) + t.CpuSeconds + (t.GpuPercent ?? 0) / 100;
             _programs[t.Program] = (cur.CpuSeconds + t.CpuSeconds, cur.GpuSum + (t.GpuPercent ?? 0), cur.GpuSamples + (t.GpuPercent is null ? 0 : 1), cur.Members);

@@ -72,5 +72,18 @@ public sealed record TipSettings
     /// <summary>… with the load averaging at least this %.</summary>
     public double HeatCreepMinLoad { get; init; } = 70;
 
+    // ---- What's using your PC (task 09): per-program levels and tips ----
+    /// <summary>
+    /// A program is "Heavy" at this share of all CPU (25 % = 3 busy threads on a 12-thread CPU) or this GPU share;
+    /// "Medium" from a fifth of the CPU value (about one busy thread) or a third of the GPU value. No external
+    /// standard exists: chosen so a build or a game reads Heavy and a browser tab at rest reads Light.
+    /// </summary>
+    public double ProgramHeavyCpuAtLeast { get; init; } = 25;
+    public double ProgramHeavyGpuAtLeast { get; init; } = 50;
+    /// <summary>A program must stay Heavy this long before its tip shows (short bursts are normal).</summary>
+    public double ProgramHeavySeconds { get; init; } = 60;
+    /// <summary>The same program tip doesn't come back within this many minutes after it went away.</summary>
+    public double ProgramTipCooldownMinutes { get; init; } = 15;
+
     public static TipSettings Recommended { get; } = new();
 }

@@ -16,7 +16,8 @@ public sealed class MonitorState(HistoryStore history, ServiceInfo info) : IDisp
     private readonly object _lock = new();
     private readonly EpisodeDetector _episodes = new();
     private readonly Dictionary<string, ProgramAccumulator> _episodePrograms = new();
-    private readonly Queue<ProgramSample> _recentPrograms = new();
+    // "What's using your PC": each program's use averaged over the last 10 samples (20 s) so bars don't jump.
+    private readonly Core.Programs.ProgramSmoother _recentPrograms = new(10);
     private SnapshotPayload? _latest;
     private DateTimeOffset _lastMaintenance = DateTimeOffset.MinValue;
 
@@ -35,8 +36,7 @@ public sealed class MonitorState(HistoryStore history, ServiceInfo info) : IDisp
             if (programs is not null)
             {
                 foreach (var acc in _episodePrograms.Values) acc.Add(programs);
-                _recentPrograms.Enqueue(programs);
-                while (_recentPrograms.Count > 5) _recentPrograms.Dequeue();   // ~10 s
+                _recentPrograms.Add(programs.Programs.Select(t => new ProgramUsage(t.Program, t.Processes, t.CpuPercent, t.GpuPercent, t.MemoryMb)).ToList());
             }
             foreach (var e in closed)
             {
@@ -55,28 +55,8 @@ public sealed class MonitorState(HistoryStore history, ServiceInfo info) : IDisp
         }
     }
 
-    /// <summary>Average use per program over the last ~10 s (for "hot at idle" and the dashboard).</summary>
-    private IReadOnlyList<ProgramUsage> RecentTopPrograms()
-    {
-        if (_recentPrograms.Count == 0) return [];
-        var n = _recentPrograms.Count;
-        return _recentPrograms.SelectMany(s => s.Programs)
-            .GroupBy(t => t.Program)
-            .Select(g => new ProgramUsage(g.Key, g.SelectMany(t => t.Processes).Distinct(StringComparer.OrdinalIgnoreCase).Take(6).ToList(),
-                Math.Round(g.Sum(t => t.CpuPercent) / n, 1),
-                g.Any(t => t.GpuPercent is not null) ? Math.Round(g.Sum(t => t.GpuPercent ?? 0) / n, 1) : null))
-            .OrderByDescending(p => Math.Max(p.CpuPercent, p.GpuPercent ?? 0))
-            .Take(8)
-            .ToList();
-    }
-
-    /// <summary>GPU attribution costs more: only when a GPU is warm or in a hot episode.</summary>
-    public bool WantsGpuAttribution(IReadOnlyList<ComponentStatus> statuses)
-    {
-        lock (_lock)
-            return statuses.Any(s => s.Kind == ComponentKind.Gpu && s.Status >= HeatStatus.Warm)
-                || _episodes.OpenEpisodes().Any(e => e.Kind == ComponentKind.Gpu);
-    }
+    /// <summary>Average use per program over the last ~20 s (dashboard, "hot at idle"); the monitor itself never listed.</summary>
+    private IReadOnlyList<ProgramUsage> RecentTopPrograms() => _recentPrograms.Average(10);
 
     /// <summary>The pipe handler. Read-only: every branch only reads state.</summary>
     public PipeResponse Handle(PipeRequest r)

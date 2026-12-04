@@ -16,6 +16,9 @@ namespace PcHeatMonitor.Ipc;
 public static partial class PipeProtocol
 {
     public const string PipeName = "PcHeatMonitor.Sensors.v1";
+    /// <summary>Development only (a console service started with --dev-pipe, and render runs): a fixed second name so
+    /// synthetic screenshots can be taken while the installed service keeps running. Never used by the Windows service.</summary>
+    public const string DevPipeName = PipeName + ".dev";
     public const int Version = 1;
     public const int MaxRequestBytes = 4 * 1024;
     public const int MaxResponseBytes = 16 * 1024 * 1024;

@@ -60,8 +60,10 @@ public sealed record Finding(
     public string Key => $"{RuleId}|{ComponentId}";
 }
 
-/// <summary>A program (with what it launched) and how much it used. Names only; nothing else is kept.</summary>
-public sealed record ProgramUsage(string Program, IReadOnlyList<string> Processes, double CpuPercent, double? GpuPercent = null);
+/// <summary>A program (with what it launched) and how much it used, as % of the whole PC; memory in MB (private
+/// working set). Names only; nothing else is kept.</summary>
+public sealed record ProgramUsage(string Program, IReadOnlyList<string> Processes, double CpuPercent, double? GpuPercent = null,
+    double? MemoryMb = null);
 
 /// <summary>One second (or sample) of everything the rules may look at.</summary>
 public sealed record RuleSample(

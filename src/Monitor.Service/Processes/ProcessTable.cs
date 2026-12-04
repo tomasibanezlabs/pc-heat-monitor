@@ -2,8 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace PcHeatMonitor.Service.Processes;
 
-/// <summary>One process as Windows reports it: id, parent, exe name, start time and total CPU time.</summary>
-public readonly record struct ProcessInfo(int Pid, int ParentPid, string Name, long CreateTime, long CpuTime100ns);
+/// <summary>One process as Windows reports it: id, parent, exe name, start time, total CPU time and private memory
+/// ("private working set", what Task Manager's Memory column shows).</summary>
+public readonly record struct ProcessInfo(int Pid, int ParentPid, string Name, long CreateTime, long CpuTime100ns, long PrivateBytes = 0);
 
 /// <summary>
 /// Reads every process in one call (NtQuerySystemInformation / SystemProcessInformation): no handle per process,
@@ -31,7 +32,7 @@ public static class ProcessTable
     }
 
     /// <summary>
-    /// SYSTEM_PROCESS_INFORMATION (x64 layout): NextEntryOffset @0, CreateTime @0x20, UserTime @0x28,
+    /// SYSTEM_PROCESS_INFORMATION (x64 layout): NextEntryOffset @0, WorkingSetPrivateSize @0x08, CreateTime @0x20, UserTime @0x28,
     /// KernelTime @0x30, ImageName (UNICODE_STRING: Length @0x38, Buffer @0x40), UniqueProcessId @0x50,
     /// InheritedFromUniqueProcessId @0x58.
     /// </summary>
@@ -47,6 +48,7 @@ public static class ProcessTable
             {
                 var p = basePtr + offset;
                 var next = Marshal.ReadInt32(p);
+                var privateBytes = Marshal.ReadInt64(p, 0x08);
                 var create = Marshal.ReadInt64(p, 0x20);
                 var user = Marshal.ReadInt64(p, 0x28);
                 var kernel = Marshal.ReadInt64(p, 0x30);
@@ -55,7 +57,7 @@ public static class ProcessTable
                 var pid = (int)Marshal.ReadIntPtr(p, 0x50);
                 var parent = (int)Marshal.ReadIntPtr(p, 0x58);
                 var name = namePtr == IntPtr.Zero ? (pid == 0 ? "Idle" : "System") : Marshal.PtrToStringUni(namePtr, nameLen / 2);
-                list.Add(new ProcessInfo(pid, parent, name, create, user + kernel));
+                list.Add(new ProcessInfo(pid, parent, name, create, user + kernel, Math.Max(0, privateBytes)));
                 if (next == 0) break;
                 offset += next;
             }

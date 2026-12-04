@@ -45,8 +45,10 @@ builder.Services.AddSingleton(config.Overrides());
 builder.Services.AddHostedService(sp => new SamplingWorker(provider, sp.GetRequiredService<MonitorState>(),
     config.Overrides(), info.Elevated, sp.GetRequiredService<ILogger<SamplingWorker>>(),
     sp.GetRequiredService<ILogger<PcHeatMonitor.Service.Processes.ProcessMonitor>>()));
+// --dev-pipe (console development runs only): listen on the fixed dev name, next to an installed service.
+var pipeName = !mode.AsWindowsService && args.Contains("--dev-pipe") ? PipeProtocol.DevPipeName : PipeProtocol.PipeName;
 builder.Services.AddHostedService(sp => new PipeHost(sp.GetRequiredService<MonitorState>(), allowed,
-    sp.GetRequiredService<ILogger<PipeServer>>()));
+    sp.GetRequiredService<ILogger<PipeServer>>(), pipeName));
 
 var host = builder.Build();
 host.Services.GetRequiredService<ILogger<Program>>().LogInformation(
