@@ -391,5 +391,6 @@
   "Part.Your": "tu {0}",
   "TopApps.Quiet": "No hay nada pesado en marcha. Lo más activo: {0}.",
   "TopApps.ShowAll": "Ver los programas más activos",
+  "TopApps.HideAll": "Ocultar los programas más activos",
   "TopApps.TrendOpen": "Hacé clic en un programa para ver sus últimos 5 minutos y lo que abrió."
 }

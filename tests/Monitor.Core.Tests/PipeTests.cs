@@ -72,8 +72,8 @@ public sealed class PipeTests : IAsyncLifetime
         using var client = new PipeClient(_name);
         var r = await client.GetSnapshotAsync(TestContext.Current.CancellationToken);
         Assert.True(r.Ok, r.Error);
-        Assert.Equal(4, r.Snapshot!.Snapshot.Components.Count);
-        Assert.Equal(4, r.Snapshot.Statuses.Count);
+        Assert.Equal(5, r.Snapshot!.Snapshot.Components.Count);
+        Assert.Equal(5, r.Snapshot.Statuses.Count);
         Assert.Equal("Synthetic: ThrottlingGpu", r.Snapshot.Service.Provider);
 
         var h = await client.GetHistoryAsync("/synthetic/gpu/0", HistoryRange.Day, TestContext.Current.CancellationToken);

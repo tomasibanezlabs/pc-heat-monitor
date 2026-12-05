@@ -95,7 +95,10 @@ public sealed partial class DashboardViewModel
             : f.From == f.To ? Format.DayTime(f.To) : $"{Format.DayTime(f.From)} – {Format.Time(f.To)}";
         // Colour never alone: the severity is also said in words next to the time.
         when = $"{Loc.T($"Tips.Severity.{f.Severity}")}  ·  {when}";
-        return new TipRowViewModel(f.Key, TipText.Title(f), TipText.Why(f),
+        // Task 10 follow-up: titles say "your processor" like the cards, not the model. The model stays only when two
+        // parts share a kind (two drives), where the friendly name alone wouldn't say which one.
+        var title = TipText.DetailedTitle(f, Cards.Count(x => x.Kind == f.Kind) > 1);
+        return new TipRowViewModel(f.Key, title, TipText.Why(f),
             string.Join("\n", f.Evidence.Select(e => "• " + TipText.Evidence(e))), TipText.Do(f), TipText.Safety(f.Safety),
             Format.StatusBrush(safety), Format.StatusBrush(severity), when, f.Series,
             fb == TipFeedback.Useful, fb == TipFeedback.NotRight, current, TipText.ShortTitle(f), TipText.ShortLine(f));

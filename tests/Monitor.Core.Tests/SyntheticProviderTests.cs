@@ -21,7 +21,7 @@ public class SyntheticProviderTests
         for (var t = 0; t <= 3600; t += 7)
         {
             var snap = At(scenario, t);
-            Assert.Equal(4, snap.Components.Count);
+            Assert.Equal(5, snap.Components.Count);
             foreach (var r in snap.Components.SelectMany(c => c.Sensors))
             {
                 Assert.NotNull(r.Value);

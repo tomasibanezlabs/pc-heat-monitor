@@ -391,5 +391,6 @@
   "Part.Your": "your {0}",
   "TopApps.Quiet": "Nothing heavy running right now. Most active: {0}.",
   "TopApps.ShowAll": "Show top apps",
+  "TopApps.HideAll": "Hide top apps",
   "TopApps.TrendOpen": "Click a program for its last 5 minutes and what it launched."
 }

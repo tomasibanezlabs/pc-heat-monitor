@@ -233,10 +233,17 @@ public sealed class SyntheticProvider : ISensorProvider
 
         return new Snapshot(ts,
         [
-            new("/synthetic/cpu/0", "Synthetic 8-core CPU", ComponentKind.Cpu, cpu),
+            // A long model name (it wraps, like a real "… with Radeon Graphics") and a motherboard: five parts, so
+            // screenshots show the card rows balanced and the big numbers lined up (task 10 follow-up).
+            new("/synthetic/cpu/0", "Synthetic 8-core CPU with built-in graphics", ComponentKind.Cpu, cpu),
             new("/synthetic/gpu/0", "Synthetic GPU 16 GB", ComponentKind.Gpu, gpu),
             new("/synthetic/nvme/0", "Synthetic NVMe SSD", ComponentKind.Storage, nvme),
             new("/synthetic/ram", "Memory", ComponentKind.Memory, ram),
+            new("/synthetic/board", "Synthetic Board X1", ComponentKind.Motherboard,
+            [
+                new("/synthetic/board/temperature/0", "System", SensorKind.Temperature, R(30 + (s.CpuTemp - 40) * 0.15), SensorRole.BoardTemp),
+                new("/synthetic/board/fan/0", "Fan #1", SensorKind.Fan, R(900 + Math.Max(0, s.CpuTemp - 45) * 15), SensorRole.CaseFan),
+            ]),
         ]);
     }
 

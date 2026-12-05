@@ -118,7 +118,7 @@ public sealed class HistoryStoreTests : IDisposable
 
         h.Maintain(T0.AddMinutes(1));
 
-        Assert.Equal(60 * 4, h.CountSamples());   // 4 components × 60 s from "now"
+        Assert.Equal(60 * 5, h.CountSamples());   // 5 components × 60 s from "now"
         Assert.Empty(h.GetHistory("/synthetic/gpu/0", HistoryRange.Hour, T0.AddHours(-24)));      // 25 h ago: seconds gone
         Assert.Equal(2, h.GetHistory("/synthetic/gpu/0", HistoryRange.Day, T0.AddHours(-23)).Count); // …its minutes kept
         Assert.Empty(h.GetHistory("/synthetic/gpu/0", HistoryRange.Day, old.AddHours(1)));       // 31 days ago: all gone

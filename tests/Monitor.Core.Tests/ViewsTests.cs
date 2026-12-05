@@ -3,6 +3,7 @@ using PcHeatMonitor.App.Localization;
 using PcHeatMonitor.App.ViewModels;
 using PcHeatMonitor.Core.Model;
 using PcHeatMonitor.Core.Status;
+using PcHeatMonitor.Core.Tips;
 
 namespace PcHeatMonitor.Tests;
 
@@ -59,7 +60,10 @@ public class ViewsTests
 
     [Theory]
     [InlineData(952, 5, false, 5)]   // 1024×768 window, Simple: five parts in one row
-    [InlineData(952, 5, true, 4)]    // Detailed: wider cards, same size everywhere
+    [InlineData(952, 5, true, 3)]    // Detailed: 4 fit, but 3 + 2 rather than 4 + 1 with Motherboard alone
+    [InlineData(800, 7, false, 4)]   // 7 cards, 4 fit: 4 + 3
+    [InlineData(500, 5, false, 2)]   // 2 fit: three rows are needed anyway (2 + 2 + 1)
+    [InlineData(1850, 5, true, 5)]   // maximized Detailed: all five in one row
     [InlineData(1850, 4, true, 4)]   // maximized: never more columns than cards
     [InlineData(300, 5, false, 1)]
     [InlineData(952, 0, false, 1)]
@@ -101,6 +105,46 @@ public class ViewsTests
         var kinds = new[] { ComponentKind.Motherboard, ComponentKind.Memory, ComponentKind.Storage, ComponentKind.Gpu, ComponentKind.Cpu };
         Assert.Equal([ComponentKind.Cpu, ComponentKind.Gpu, ComponentKind.Storage, ComponentKind.Memory, ComponentKind.Motherboard],
             kinds.OrderBy(DashboardViewModel.KindOrder));
+    }
+
+    [Fact]
+    public void Quiet_line_names_the_biggest_program_when_all_are_light()
+    {
+        var helper = new ProgramUsage("VendorHelper", ["helper.exe"], 1.4, MemoryMb: 1);
+        var claude = new ProgramUsage("Claude Code", ["claude.exe"], 1.0, MemoryMb: 1200);
+        Assert.Equal("Claude Code", DashboardViewModel.MostActive([helper, claude], _ => PcHeatMonitor.Core.Programs.ProgramLevel.Light).Program);
+        // A real burst still wins over memory.
+        var build = new ProgramUsage("Builder", ["build.exe"], 30, MemoryMb: 300);
+        Assert.Equal("Builder", DashboardViewModel.MostActive([claude, build],
+            p => p == build ? PcHeatMonitor.Core.Programs.ProgramLevel.Medium : PcHeatMonitor.Core.Programs.ProgramLevel.Light).Program);
+    }
+
+    [Fact]
+    public void Tip_titles_use_the_friendly_part_name_unless_two_parts_share_a_kind()
+    {
+        Loc.Instance.SetLanguage("en");
+        var f = new Finding("WhoHeatedItUp", "/cpu/0", ComponentKind.Cpu, PcHeatMonitor.Core.Tips.TipSeverity.Info, PcHeatMonitor.Core.Tips.TipSafety.SafeForAnyone,
+            T0, T0, [], [new(null, PcHeatMonitor.Core.Tips.EvidenceUnit.Text, "AMD Ryzen 5 5600GT with Radeon Graphics"),
+                         new(null, PcHeatMonitor.Core.Tips.EvidenceUnit.Text, "Claude Code")]);
+        Assert.Equal("Claude Code warmed up your processor", PcHeatMonitor.App.Tips.TipText.DetailedTitle(f, false));
+        Assert.Contains("5600GT", PcHeatMonitor.App.Tips.TipText.DetailedTitle(f, true));
+    }
+
+    [Fact]
+    public void Show_top_apps_link_says_hide_when_open()
+    {
+        var root = Dashboard().ToString();
+        Assert.Contains("{Binding ShowAllLabel}", root);
+        Assert.DoesNotContain("{l:Tr TopApps.ShowAll}", root);
+    }
+
+    [Fact]
+    public void Card_headers_share_one_height_so_numbers_line_up()
+    {
+        var root = Dashboard();
+        Assert.Contains("SharedSizeGroup=\"CardHead\"", root.ToString());
+        var cards = root.Descendants(X + "ItemsControl").Single(e => (string?)e.Attribute(XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name") == "PartCards");
+        Assert.Equal("True", (string?)cards.Attribute(X + "Grid.IsSharedSizeScope") ?? (string?)cards.Attribute("Grid.IsSharedSizeScope"));
     }
 
     [Fact]

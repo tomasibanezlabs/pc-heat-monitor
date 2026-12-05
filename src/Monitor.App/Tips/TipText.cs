@@ -51,6 +51,9 @@ public static class TipText
         return title.Length > 0 ? char.ToUpper(title[0], Loc.Instance.Culture) + title[1..] : title;
     }
 
+    /// <summary>Detailed view's title: the friendly part name, or the model when another part shares its kind.</summary>
+    public static string DetailedTitle(Finding f, bool sameKindTwice) => sameKindTwice ? Title(f) : ShortTitle(f);
+
     /// <summary>Simple view: one line ("Peak 88 °C for 21 s. Normal for a build or a game: nothing to do.").</summary>
     public static string ShortLine(Finding f)
     {

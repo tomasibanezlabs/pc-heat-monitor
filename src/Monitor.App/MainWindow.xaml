@@ -150,9 +150,17 @@
                             ToolTip="{l:Tr Card.ShowHistory}"
                             AutomationProperties.Name="{Binding AccessibleName}">
                         <StackPanel>
-                            <TextBlock Text="{Binding CardTitle}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
-                            <!-- Always one line tall, even empty (Memory), so the big numbers line up across cards. -->
-                            <TextBlock Text="{Binding Model}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                            <!-- Title + model share one height across all cards (the tallest wins, e.g. a two-line processor
+                                 name), so the big numbers line up. The model is never cut. -->
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" SharedSizeGroup="CardHead" />
+                                </Grid.RowDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding CardTitle}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Model}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </Grid>
                             <WrapPanel Margin="0,6,0,0" Visibility="{Binding IsIntegrated, Converter={StaticResource InverseBoolVis}}">
                                 <TextBlock Text="{Binding Temperature}" FontSize="30" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
                                 <Border VerticalAlignment="Center" CornerRadius="11" Padding="10,3" Background="#1AFFFFFF"
@@ -309,7 +317,7 @@
                     <StackPanel Visibility="{Binding TopAppsQuiet, Converter={StaticResource BoolVis}}" Margin="0,4,0,0">
                         <WrapPanel>
                             <TextBlock Text="{Binding TopAppsQuietLine}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,14,0" VerticalAlignment="Center" />
-                            <ToggleButton Style="{StaticResource TextToggle}" Content="{l:Tr TopApps.ShowAll}" FontSize="12" IsChecked="{Binding ShowAllApps}" VerticalAlignment="Center"
+                            <ToggleButton Style="{StaticResource TextToggle}" Content="{Binding ShowAllLabel}" FontSize="12" IsChecked="{Binding ShowAllApps}" VerticalAlignment="Center"
                                           Visibility="{Binding CanShowAllApps, Converter={StaticResource BoolVis}}" />
                         </WrapPanel>
                     </StackPanel>
@@ -438,7 +446,8 @@
                      (quiet unless a program has been busy for a while; then it moves up under the parts). Detailed only adds
                      numbers inside the same cards and more sections below. -->
                 <StackPanel Visibility="{Binding ShowCards, Converter={StaticResource BoolVis}}">
-                    <ItemsControl x:Name="PartCards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}" Focusable="False" Margin="0,0,2,2">
+                    <ItemsControl x:Name="PartCards" ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource CardTemplate}" Focusable="False" Margin="0,0,2,2"
+                                  Grid.IsSharedSizeScope="True">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="ContentPresenter">
                                 <Style.Triggers>

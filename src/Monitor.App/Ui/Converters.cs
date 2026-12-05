@@ -48,7 +48,10 @@ public sealed class CardColumnsConverter : IMultiValueConverter
     {
         if (cards <= 0 || double.IsNaN(width) || width <= 0) return 1;
         var fit = (int)Math.Floor(width / ((detailed ? DetailedMin : SimpleMin) + Gap));
-        return Math.Clamp(fit, 1, cards);
+        fit = Math.Clamp(fit, 1, cards);
+        // Balance the rows: 5 cards that fit 4 per row become 3 + 2, never 4 + 1 with one card left alone.
+        var rows = (cards + fit - 1) / fit;
+        return (cards + rows - 1) / rows;
     }
 
     public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>

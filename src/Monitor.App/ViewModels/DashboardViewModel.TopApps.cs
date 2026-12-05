@@ -94,6 +94,15 @@ public sealed partial class DashboardViewModel
     /// <summary>"Show top apps ▸" in the quiet state.</summary>
     public bool ShowAllApps { get => _showAllApps; set { if (Set(ref _showAllApps, value)) RefreshTopApps(); } }
     public bool CanShowAllApps => _tips.TopApps.Top.Count > 0;
+    /// <summary>"Show top apps" / "Hide top apps": the link says what a click will do.</summary>
+    public string ShowAllLabel => Loc.T(ShowAllApps ? "TopApps.HideAll" : "TopApps.ShowAll");
+
+    /// <summary>
+    /// The program named in the quiet line. The busiest level wins (a short Medium burst); when all are Light, a 1 % CPU
+    /// difference says nothing, so the one using the most memory is named (Claude Code, not a 1 MB vendor helper).
+    /// </summary>
+    internal static ProgramUsage MostActive(IReadOnlyList<ProgramUsage> top, Func<ProgramUsage, ProgramLevel> level) =>
+        top.OrderByDescending(level).ThenByDescending(p => p.MemoryMb ?? 0).ThenByDescending(ProgramActivity.Weight).First();
 
     /// <summary>GPU % per program only when it's above 0 or the PC has a graphics card of its own (task 10).</summary>
     internal static bool ShowGpu(double? gpu, bool dedicatedGpu) => gpu is { } g && (g >= 0.5 || dedicatedGpu);
@@ -105,8 +114,9 @@ public sealed partial class DashboardViewModel
         var top = TopAppsAttention ? tracker.Notable : ShowAllApps ? tracker.Top : [];
         TopAppsQuietLine = !tracker.Available ? Loc.T("TopApps.Unavailable")
             : tracker.Top.Count == 0 ? Loc.T("TopApps.Empty")
-            : Loc.T("TopApps.Quiet", tracker.Top[0].Program);
+            : Loc.T("TopApps.Quiet", MostActive(tracker.Top, tracker.LevelOf).Program);
         Raise(nameof(CanShowAllApps));
+        Raise(nameof(ShowAllLabel));
         TopAppsEmpty = "";
         var dedicatedGpu = Cards.Any(c => c.Kind == ComponentKind.Gpu && !c.IsIntegrated);
         var scale = BarScale(top);
