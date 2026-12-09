@@ -55,6 +55,28 @@ website" open the project site in your default browser; the app itself makes no 
 from a hard-coded list (`WebLinks`, built on `WebsiteUrl` in `Directory.Build.props`): never from settings,
 files or the service's pipe. A test fails if any other site address appears in the app's code.
 
+**Internet monitor (since 0.2.0-beta.7).** The Internet card says whether the connection works well. It lives
+entirely in the tray app (normal user rights); the **sensor service still has no network code**, and a test fails
+if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInformation`.
+
+- **By default nothing leaves your home network.** The app reads what Windows already knows: the active adapter's
+  byte counters and link speed (`System.Net.NetworkInformation`), Windows' own connectivity verdict
+  (`NetworkInformation.GetInternetConnectionProfile`), and the Wi-Fi signal (Native Wi-Fi `WlanQueryInterface`; when
+  Windows 11 hides it without location permission, Windows' signal bars instead). The app never asks for location
+  and never reads the access point's MAC address.
+- It sends one ICMP echo (ping) every 2 s to the **default gateway** (your router), which never leaves the local
+  network.
+- **"Also check the internet itself" is off by default.** When turned on, it sends one ping every 15 s to one
+  address (default `1.1.1.1`, changeable). The address must be a plain IP or host name (letters, digits, `.`, `-`,
+  `:`); anything else falls back to the default. A ping carries no data about you, but like any packet it shows
+  your public IP address to that host.
+- **No speed test runs in the app.** "Run a speed test" opens `speed.cloudflare.com` in your browser (address in
+  `Directory.Build.props`, like the other links).
+- **Network names are private.** The Wi-Fi name is shown on the card only: never logged, exported in reports or
+  stored in the history (`%LOCALAPPDATA%\PcHeatMonitor
+etwork.db`: per-minute rates, latency, loss, signal and
+  drop times, with the same retention as the heat history).
+
 **Program names (since 0.2.0-beta.4).** "What's using your PC" shows which programs use the most CPU, GPU and
 memory. The service reads the process list (names, parents, CPU time, private memory; command lines only to
 recognise tools like Claude Code, never stored) and sends program names over the same read-only pipe. Names stay

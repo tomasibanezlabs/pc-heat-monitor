@@ -22,6 +22,9 @@ overheats or slows itself down, and tells you which program heated it up. In Eng
   and what to do, from "nothing to fix" to "clean the dust filters". Mark tips useful or wrong.
 - **What limits your game:** GPU-bound (normal), CPU-bound, or held back by heat.
 - **History:** 1 hour, 24 hours and 7 days per part, with its limit drawn on the chart.
+- **Internet card:** Good, Fair, Poor or Offline in plain words, Wi-Fi signal, what you're using now, and one
+  sentence when something's wrong ("Weak Wi-Fi signal (32 %): move closer to the router or use a cable"). One
+  notification when the connection drops for real, and one when it's back. "Run a speed test" opens a website.
 - **Read-only:** it never changes fan speeds, clocks, voltages or power settings.
 
 | Tray | Tips | Notification |
@@ -78,7 +81,9 @@ About 50 MB to download, 170 MB installed.
 No account, no telemetry, no ads. Sensor data and history stay on your PC
 (`%ProgramData%\PcHeatMonitor` for the service, `%LOCALAPPDATA%\PcHeatMonitor` for the app). The only
 network request is "Check for updates" in About, which **runs only when you click it** and only asks GitHub for the
-latest release. "Export a report" makes an anonymised summary (parts by type, temperatures, limits, tips;
+latest release. The Internet card uses what Windows already knows plus a tiny ping to your own router, which stays in
+your home network; pinging the internet itself (`1.1.1.1` by default) is an option, **off by default**. Wi-Fi names
+are never logged or exported ([SECURITY.md](SECURITY.md)). "Export a report" makes an anonymised summary (parts by type, temperatures, limits, tips;
 no names, programs or file paths) that you can share if you want help.
 
 ## Antivirus and SmartScreen

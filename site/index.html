@@ -64,7 +64,7 @@
       <div class="card"><h3 data-i18n="how.svc.t">A read-only sensor service</h3><p data-i18n="how.svc.d">Windows only lets administrator-level code read CPU, motherboard and drive sensors. So a small background service does that and nothing else: it reads sensors every second and keeps 30 days of history. The app you see runs as you, with no special rights.</p></div>
       <div class="card"><h3 data-i18n="how.ro.t">It never changes anything</h3><p data-i18n="how.ro.d">No fan speeds, clocks, voltages or power settings. The service has no network code and answers one private channel that only your account and Windows can open; it never runs anything it receives.</p></div>
       <div class="card"><h3 data-i18n="how.drv.t">The PawnIO driver, for CPU temperatures</h3><p data-i18n="how.drv.d">CPU temperature sensors can only be read from kernel mode. PawnIO is a signed, open-source driver used by LibreHardwareMonitor and other tools. It isn't bundled: the installer (from 0.2.0) downloads the official release and checks its fingerprint, or you install it from pawnio.eu. Everything else works without it.</p></div>
-      <div class="card"><h3 data-i18n="how.priv.t">Private by design</h3><p data-i18n="how.priv.d">No account, no telemetry, no ads. Your data stays on your PC. The only network request is "Check for updates" in About, and it runs only when you click it.</p></div>
+      <div class="card"><h3 data-i18n="how.priv.t">Private by design</h3><p data-i18n="how.priv.d">No account, no telemetry, no ads. Your data stays on your PC. The only request to the internet is "Check for updates" in About, and it runs only when you click it.</p></div>
     </div>
   </section>
 
@@ -88,6 +88,7 @@
     <details><summary data-i18n="q3">Will it slow my PC down or heat it up?</summary><p data-i18n="a3">No. Measured in the background: about 0.01 % CPU and around 60 MB of memory each for the app and the service.</p></details>
     <details><summary data-i18n="q4">Can it control my fans or overclock?</summary><p data-i18n="a4">No, on purpose. It's read-only: it tells you what's happening and what you can do.</p></details>
     <details><summary data-i18n="q5">How do I uninstall it?</summary><p data-i18n="a5">Windows Settings → Apps → PC Heat Monitor → Uninstall. It removes the service, the app and its startup entry, and asks whether to keep your history.</p></details>
+    <details id="faq-internet"><summary data-i18n="q9">Does the app use the internet?</summary><p data-i18n="a9">Only when you ask. "Check for updates" and the driver download run when you click them. The Internet card reads what Windows already knows (Wi-Fi signal, traffic, connection status) and sends a tiny ping to your own router, which never leaves your home network. "Also check the internet itself" pings one address (1.1.1.1 by default) every 15 seconds: it's off unless you turn it on in Settings. Speed tests open a website in your browser; the app never runs one, and your Wi-Fi name is never logged or exported.</p></details>
     <details><summary data-i18n="q6">Does it work on laptops?</summary><p data-i18n="a6">Yes, on Windows 10 (1809+) and 11, 64-bit. Which sensors exist depends on the hardware; the app says when one isn't available.</p></details>
   </section>
 
