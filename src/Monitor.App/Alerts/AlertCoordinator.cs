@@ -27,6 +27,8 @@ public sealed class AlertCoordinator
     }
 
     public AlertHistory History { get; }
+    /// <summary>The internet monitor's alert items join the heat alerts here (task 11).</summary>
+    public Network.NetworkCoordinator? Network { get; set; }
     public ToastNotifier Toasts { get; }
 
     /// <summary>Call after changing <see cref="AppSettings.Alerts"/>: applies from the next evaluation.</summary>
@@ -55,7 +57,8 @@ public sealed class AlertCoordinator
             FullscreenAppRunning: FullscreenDetector.IsFullscreenAppRunning(),
             PausedUntil: _settings.AlertsPausedUntil);
         var now = payload?.Snapshot.Timestamp ?? DateTimeOffset.UtcNow;
-        foreach (var alert in _engine.Evaluate(now, payload?.Statuses ?? [], payload?.Snapshot, ctx))
+        var network = Network?.TakeAlerts() ?? [];
+        foreach (var alert in _engine.Evaluate(now, payload?.Statuses ?? [], payload?.Snapshot, ctx, network))
         {
             History.Add(alert);
             Toasts.Show(alert, _settings.Alerts.Sound);

@@ -5,10 +5,11 @@ using PcHeatMonitor.Core;
 namespace PcHeatMonitor.App.Ui;
 
 /// <summary>The only web pages the app links to (task 08). Opened in the default browser; the app itself never makes the request.</summary>
-public enum WebLink { Website, Faq, DriverFaq }
+public enum WebLink { Website, Faq, DriverFaq, SpeedTest }
 
 /// <summary>
-/// The app's hard-coded list of website links, all built from <see cref="AppInfo.WebsiteUrl"/> (Directory.Build.props).
+/// The app's hard-coded list of website links, built from <see cref="AppInfo.WebsiteUrl"/> and, for the speed test,
+/// <see cref="AppInfo.SpeedTestUrl"/> (both in Directory.Build.props).
 /// No URL comes from settings, files or the pipe: callers pick an enum value, never a string (see SECURITY.md).
 /// </summary>
 public static class WebLinks
@@ -16,6 +17,8 @@ public static class WebLinks
     /// <summary>The URL for a link, in the given UI language (the site switches to Spanish with ?lang=es).</summary>
     public static string Url(WebLink link, string language)
     {
+        // The speed test is the one page off our site (task 11): its address also comes from Directory.Build.props.
+        if (link == WebLink.SpeedTest) return AppInfo.SpeedTestUrl;
         var query = language == "es" ? "?lang=es" : "";
         var anchor = link switch
         {

@@ -26,7 +26,18 @@ public class WebLinkTests
 
     [Fact]
     public void Every_link_is_https_on_the_website() =>
-        Assert.All(Enum.GetValues<WebLink>(), l => Assert.StartsWith("https://pcheatmonitor.netlify.app/", WebLinks.Url(l, "en")));
+        Assert.All(Enum.GetValues<WebLink>().Where(l => l != WebLink.SpeedTest), l => Assert.StartsWith("https://pcheatmonitor.netlify.app/", WebLinks.Url(l, "en")));
+
+    [Fact]
+    public void The_speed_test_link_comes_from_Directory_Build_props_and_is_https()
+    {
+        Assert.Equal(Prop("SpeedTestUrl"), WebLinks.Url(WebLink.SpeedTest, "en"));
+        Assert.StartsWith("https://", WebLinks.Url(WebLink.SpeedTest, "es"));
+        var offenders = Directory.EnumerateFiles(Path.Combine(Repo.Root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(f => File.ReadAllText(f).Contains("speed.cloudflare.com")).ToList();
+        Assert.Empty(offenders);
+    }
 
     [Fact]
     public void The_app_has_no_other_hard_coded_website_url()

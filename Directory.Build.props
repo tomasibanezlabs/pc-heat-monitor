@@ -8,6 +8,8 @@
     <Product>PC Heat Monitor</Product>
     <Version>0.2.0-beta.6</Version>
     <WebsiteUrl>https://pcheatmonitor.netlify.app</WebsiteUrl>
+    <!-- "Run a speed test" on the Internet card (task 11): opened in the browser; the app runs no speed test itself. -->
+    <SpeedTestUrl>https://speed.cloudflare.com/</SpeedTestUrl>
     <RepositoryUrl>https://github.com/tomasibanezlabs/pc-heat-monitor</RepositoryUrl>
     <Company>PC Heat Monitor contributors</Company>
     <Copyright>Copyright (c) PC Heat Monitor contributors. MIT License.</Copyright>
@@ -40,6 +42,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
     <AssemblyMetadata Include="WebsiteUrl" Value="$(WebsiteUrl)" />
+    <AssemblyMetadata Include="SpeedTestUrl" Value="$(SpeedTestUrl)" />
     <AssemblyMetadata Include="PawnIOVersion" Value="$(PawnIOVersion)" />
     <AssemblyMetadata Include="PawnIOUrl" Value="$(PawnIOUrl)" />
     <AssemblyMetadata Include="PawnIOSha256" Value="$(PawnIOSha256)" />

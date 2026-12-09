@@ -202,11 +202,13 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly Alerts.AlertHistory _alerts;
     private IReadOnlyList<AlertRowViewModel> _alertRows = [];
 
-    public DashboardViewModel(MonitorConnection connection, Alerts.AlertHistory alerts, Tips.TipsCoordinator tips)
+    public DashboardViewModel(MonitorConnection connection, Alerts.AlertHistory alerts, Tips.TipsCoordinator tips,
+        Network.NetworkCoordinator? network = null)
     {
         _connection = connection;
         _alerts = alerts;
         _tips = tips;
+        AttachNetwork(network);
         connection.Updated += Refresh;
         alerts.Changed += RefreshAlerts;
         tips.Changed += RefreshTips;
@@ -221,7 +223,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
-        Refresh(); RefreshAlerts(); RefreshTips(); RefreshTopApps(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
+        Refresh(); RefreshAlerts(); RefreshTips(); RefreshTopApps(); RefreshNetwork(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
     }
 
     /// <summary>The dashboard's notifications-off line: only when alerts are on, Windows blocks them, and it wasn't dismissed.</summary>
@@ -235,6 +237,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _tips.Changed -= RefreshTips;
         _tips.History.Changed -= RefreshTips;
         _tips.TopAppsChanged -= RefreshTopApps;
+        DetachNetwork();
         Loc.Instance.PropertyChanged -= OnLanguageChanged;
     }
 
@@ -311,7 +314,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private int _visibleCards;
     /// <summary>How many part cards show in the current view (Simple folds integrated graphics into Processor).</summary>
     public int VisibleCards { get => _visibleCards; private set => Set(ref _visibleCards, value); }
-    private int CountVisibleCards() => IsSimple ? Cards.Count(c => c.ShowTile) : Cards.Count;
+    private int CountVisibleCards() => (IsSimple ? Cards.Count(c => c.ShowTile) : Cards.Count) + (ShowInternet ? 1 : 0);
 
     internal static int KindOrder(ComponentKind k) => k switch
     {

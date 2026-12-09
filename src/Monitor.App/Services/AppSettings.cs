@@ -18,6 +18,8 @@ public sealed class AppSettings
     public bool DetailedView { get; set; }
     public Core.Alerts.AlertSettings Alerts { get; set; } = Core.Alerts.AlertSettings.Recommended;
     public Core.Tips.TipSettings Tips { get; set; } = Core.Tips.TipSettings.Recommended;
+    /// <summary>Internet monitor (task 11). "Also check the internet itself" is off by default.</summary>
+    public Core.Network.NetworkSettings Network { get; set; } = Core.Network.NetworkSettings.Recommended;
 
     public static string FilePath => Path.Combine(AppInfo.UserDataFolder, "settings.json");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };

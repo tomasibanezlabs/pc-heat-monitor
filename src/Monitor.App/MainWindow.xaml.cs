@@ -12,14 +12,14 @@ public partial class MainWindow : Window
 {
     private readonly DashboardViewModel _vm;
 
-    public MainWindow(MonitorConnection connection, Alerts.AlertHistory alerts, Tips.TipsCoordinator tips)
+    public MainWindow(MonitorConnection connection, Alerts.AlertHistory alerts, Tips.TipsCoordinator tips, Network.NetworkCoordinator? network = null)
     {
         InitializeComponent();
         Ui.ScreenFit.Apply(this);
         DarkTitleBar.Apply(this);
         Title = AppInfo.Name;
         ProductName.Text = AppInfo.Name;
-        DataContext = _vm = new DashboardViewModel(connection, alerts, tips);
+        DataContext = _vm = new DashboardViewModel(connection, alerts, tips, network);
         Loc.Instance.PropertyChanged += OnLanguageChanged;
         RefreshCodeStrings();
     }
@@ -34,6 +34,14 @@ public partial class MainWindow : Window
         // Simple: a card opens Detailed with that part's history (task 09); Detailed: it just selects the history.
         if (_vm.IsSimple) { _vm.IsDetailed = true; MainScroll.ScrollToTop(); }
     }
+
+    /// <summary>The Internet card: in Simple it opens Detailed (its numbers are there), like a part card.</summary>
+    private void InternetCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.IsSimple) { _vm.IsDetailed = true; MainScroll.ScrollToTop(); }
+    }
+
+    private void SpeedTest_Click(object sender, RoutedEventArgs e) => DashboardViewModel.OpenSpeedTest();
 
     /// <summary>Scrolls the dashboard to the bottom (alert history); used by screenshots.</summary>
     public void ScrollToEnd()

@@ -85,6 +85,32 @@
             <Button Content="{l:Tr Settings.Alerts.Reset}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,8,0,0" Click="ResetAlerts_Click" />
         </StackPanel>
 
+        <!-- Internet (task 11). Router ping only by default; the internet check is opt-in and says what it sends. -->
+        <TextBlock Text="{l:Tr Settings.Internet}" FontSize="16" FontWeight="SemiBold" Margin="0,24,0,0" />
+        <CheckBox x:Name="NetEnabled" Margin="0,10,0,0" Foreground="{StaticResource Text}" Click="Net_Changed">
+            <TextBlock Text="{l:Tr Settings.Internet.Enabled}" TextWrapping="Wrap" />
+        </CheckBox>
+        <TextBlock Text="{l:Tr Settings.Internet.Enabled.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
+        <StackPanel x:Name="NetOptions" Margin="22,10,0,0">
+            <CheckBox x:Name="NetCheckInternet" Foreground="{StaticResource Text}" Click="Net_Changed">
+                <TextBlock Text="{l:Tr Settings.Internet.Check}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Text="{l:Tr Settings.Internet.Check.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
+            <DockPanel Margin="22,8,0,0">
+                <TextBox x:Name="NetHost" DockPanel.Dock="Right" Width="160" LostFocus="NetHost_LostFocus"
+                         AutomationProperties.Name="{l:Tr Settings.Internet.Host}" />
+                <TextBlock Text="{l:Tr Settings.Internet.Host}" VerticalAlignment="Center" Margin="0,0,10,0" TextWrapping="Wrap" />
+            </DockPanel>
+            <TextBlock Text="{l:Tr Settings.Internet.Alerts}" Margin="0,14,0,0" />
+            <WrapPanel Margin="0,6,0,0">
+                <CheckBox x:Name="NetAlertLost" Content="{l:Tr Settings.Internet.Alert.Lost}" Foreground="{StaticResource Text}" Margin="0,0,14,6" Click="Net_Changed" />
+                <CheckBox x:Name="NetAlertWeak" Content="{l:Tr Settings.Internet.Alert.Weak}" Foreground="{StaticResource Text}" Margin="0,0,14,6" Click="Net_Changed" />
+                <CheckBox x:Name="NetAlertPoor" Content="{l:Tr Settings.Internet.Alert.Poor}" Foreground="{StaticResource Text}" Margin="0,0,14,6" Click="Net_Changed" />
+                <CheckBox x:Name="NetAlertDrops" Content="{l:Tr Settings.Internet.Alert.Drops}" Foreground="{StaticResource Text}" Margin="0,0,14,6" Click="Net_Changed" />
+            </WrapPanel>
+            <TextBlock Text="{l:Tr Settings.Internet.Alerts.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
+        </StackPanel>
+
         <!-- Support -->
         <Button Content="{l:Tr Settings.Report}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,24,0,0" Click="ExportReport_Click" />
         <TextBlock Text="{l:Tr Settings.Report.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />

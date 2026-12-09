@@ -16,11 +16,17 @@ public static class AlertText
         _ => "AlertKind.Other",
     });
 
+    /// <summary>"CPU", "GPU"… or "Internet" for the connection's alerts (task 11).</summary>
+    public static string PartOf(AlertItem i) => i.IsNetwork ? Loc.T("AlertKind.Network") : Part(i.Kind);
+
     public static string Title(Alert a)
     {
-        var parts = string.Join(", ", a.Items.Select(i => Part(i.Kind)).Distinct());
+        var parts = string.Join(", ", a.Items.Select(PartOf).Distinct());
         if (a.HeldSummary) return Loc.T("Alert.Title.Held", parts);
-        if (a.Items.Count > 1) return Loc.T("Alert.Title.Several", parts);
+        if (a.Items.Count > 1)
+            return a.Items.All(i => i.IsNetwork) ? Loc.T("Alert.Title.NetworkSeveral")
+                : a.Items.Any(i => i.IsNetwork) ? Loc.T("Alert.Title.Mixed", parts)
+                : Loc.T("Alert.Title.Several", parts);
         var i = a.Items[0];
         return Loc.T($"Alert.Title.{i.Type}", Part(i.Kind));
     }
@@ -28,7 +34,7 @@ public static class AlertText
     /// <summary>One line per item, e.g. "87 °C for 2 min · limit 90 °C · hotspot 25 °C above core".</summary>
     public static IEnumerable<string> Evidence(Alert a) => a.Items.Select(i =>
     {
-        var prefix = a.Items.Count > 1 ? Part(i.Kind) + ": " : "";
+        var prefix = a.Items.Count > 1 ? PartOf(i) + ": " : "";
         return prefix + Line(i);
     });
 
@@ -47,6 +53,11 @@ public static class AlertText
                 AlertType.FastHeatUp => Loc.T("Alert.Evidence.FastHeatUp", Format.Delta(i.Rise ?? 0), d, t, limit),
                 AlertType.ServiceLost => Loc.T("Alert.Evidence.ServiceLost", d),
                 AlertType.SensorLost => Loc.T("Alert.Evidence.SensorLost", d),
+                AlertType.ConnectionLost => Loc.T("Alert.Evidence.ConnectionLost", d),
+                AlertType.ConnectionBack => Loc.T("Alert.Evidence.ConnectionBack", d),
+                AlertType.WeakWifi => Loc.T("Alert.Evidence.WeakWifi", Pct(i.Value), d),
+                AlertType.PoorConnection => Loc.T("Alert.Evidence.PoorConnection", Pct(i.Value), Ms(i.Value2), d),
+                AlertType.RepeatedDrops => Loc.T("Alert.Evidence.RepeatedDrops", (i.Count ?? 0).ToString(Loc.Instance.Culture)),
                 _ => "",
             },
         };
@@ -55,4 +66,7 @@ public static class AlertText
         if (i.HotspotGap is { } gap and >= 15) parts.Add(Loc.T("Alert.Evidence.HotspotGap", Format.Delta(gap)));
         return string.Join(" · ", parts);
     }
+
+    private static string Pct(double? v) => v is { } x ? $"{x.ToString("0", Loc.Instance.Culture)}{Format.Nb}%" : "—";
+    private static string Ms(double? v) => v is { } x ? $"{x.ToString("0", Loc.Instance.Culture)}{Format.Nb}ms" : "—";
 }

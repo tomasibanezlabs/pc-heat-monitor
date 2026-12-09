@@ -4,6 +4,7 @@ using PcHeatMonitor.App.Localization;
 using PcHeatMonitor.App.Services;
 using PcHeatMonitor.App.Ui;
 using PcHeatMonitor.Core.Alerts;
+using PcHeatMonitor.Core.Network;
 using PcHeatMonitor.Core.Tips;
 
 namespace PcHeatMonitor.App;
@@ -31,6 +32,60 @@ public partial class SettingsWindow : Window
         LoadAlerts(Settings.Alerts);
         LoadTipThresholds();
         LoadUnitsAndRetention();
+        LoadNetwork();
+    }
+
+    // ---------------- internet (task 11) ----------------
+
+    private void LoadNetwork()
+    {
+        _loading = true;
+        var n = Settings.Network;
+        NetEnabled.IsChecked = n.Enabled;
+        NetCheckInternet.IsChecked = n.CheckInternet;
+        NetHost.Text = NetworkSettings.SafeHost(n.InternetHost);
+        NetHost.IsEnabled = n.CheckInternet;
+        NetAlertLost.IsChecked = n.AlertConnectionLost;
+        NetAlertWeak.IsChecked = n.AlertWeakWifi;
+        NetAlertPoor.IsChecked = n.AlertPoorConnection;
+        NetAlertDrops.IsChecked = n.AlertRepeatedDrops;
+        NetOptions.IsEnabled = n.Enabled;
+        _loading = false;
+    }
+
+    private void Net_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        Settings.Network = Settings.Network with
+        {
+            Enabled = NetEnabled.IsChecked == true,
+            CheckInternet = NetCheckInternet.IsChecked == true,
+            AlertConnectionLost = NetAlertLost.IsChecked == true,
+            AlertWeakWifi = NetAlertWeak.IsChecked == true,
+            AlertPoorConnection = NetAlertPoor.IsChecked == true,
+            AlertRepeatedDrops = NetAlertDrops.IsChecked == true,
+        };
+        NetOptions.IsEnabled = Settings.Network.Enabled;
+        NetHost.IsEnabled = Settings.Network.CheckInternet;
+        SaveNetwork();
+    }
+
+    private void NetHost_LostFocus(object sender, RoutedEventArgs e)
+    {
+        // Only a plain address or host name is accepted; anything else goes back to the default.
+        var host = NetworkSettings.SafeHost(NetHost.Text);
+        NetHost.Text = host;
+        if (host == Settings.Network.InternetHost) return;
+        Settings.Network = Settings.Network with { InternetHost = host };
+        SaveNetwork();
+    }
+
+    private static void SaveNetwork()
+    {
+        Settings.Save();
+        CurrentApp.NetworkCenter.ApplySettings();
+        var n = Settings.Network;
+        Log.Info($"Internet settings: monitor {(n.Enabled ? "on" : "off")}, internet check {(n.CheckInternet ? "on" : "off")}");
     }
 
     // ---------------- units, retention, report ----------------

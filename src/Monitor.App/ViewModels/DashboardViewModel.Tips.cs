@@ -58,7 +58,9 @@ public sealed partial class DashboardViewModel
     public void RefreshTips()
     {
         var now = _connection.Latest?.Snapshot.Timestamp ?? DateTimeOffset.UtcNow;
-        var current = _tips.Current;
+        // Heat tips and internet tips (task 11) in one list, most severe first.
+        IReadOnlyList<Finding> current = [.. _tips.Current.Concat(_network?.Tips ?? []).OrderByDescending(f => f.Severity)];
+        if (_network?.Tips is { Count: > 0 } netTips) _tips.History.Observe(netTips, now);
         var rows = current.Select(f => Row(f, true, now)).ToList();
         rows.AddRange(_tips.History.Recent(current.Select(f => f.Key).ToHashSet(), now).Select(r => Row(r.Latest, false, now)));
         TipRows = rows;

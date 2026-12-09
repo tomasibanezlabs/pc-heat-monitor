@@ -27,6 +27,7 @@ public partial class App : Application
     internal MonitorConnection Connection => _connection!;
     internal Alerts.AlertCoordinator AlertCenter { get; private set; } = null!;
     internal Tips.TipsCoordinator TipsCenter { get; private set; } = null!;
+    internal Network.NetworkCoordinator NetworkCenter { get; private set; } = null!;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -91,6 +92,19 @@ public partial class App : Application
         AlertCenter = new Alerts.AlertCoordinator(_connection, Settings,
             new Alerts.AlertHistory(scratch is null ? null : Path.Combine(scratch, "alerts.json")), toasts);
         TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory(scratch is null ? null : Path.Combine(scratch, "tips.json")));
+        // Internet monitor (task 11): real Windows data; a render run may use a synthetic connection instead
+        // (--dev-network Good|WeakWifi|InternetDown|Flapping|Ethernet|Offline) so screenshots never show this PC's network.
+        var netAt = Array.IndexOf(e.Args, "--dev-network");
+        Core.Network.INetworkProvider? netProvider = devRender && netAt >= 0 && netAt + 1 < e.Args.Length
+            && Enum.TryParse<Core.Network.NetworkScenario>(e.Args[netAt + 1], true, out var scenario)
+            ? new Core.Network.SyntheticNetworkProvider(scenario, DateTimeOffset.UtcNow, Settings.Network) : null;
+        if (devRender && e.Args.Contains("--dev-internet-check")) Settings.Network = Settings.Network with { CheckInternet = true };
+        if (netProvider is Core.Network.SyntheticNetworkProvider syn) syn.Settings = Settings.Network;
+        NetworkCenter = new Network.NetworkCoordinator(Settings, netProvider,
+            scratch is null ? (devRender ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-net-" + Environment.ProcessId, "network.db") : null)
+                : Path.Combine(scratch, "network.db"));
+        NetworkCenter.Suspended = devRender;
+        AlertCenter.Network = NetworkCenter;
         // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.
         AlertCenter.Suspended = devRender;
         Alerts.ToastNotifier.AssumeNotificationsOn = e.Args.Contains("--dev-notifications-on");
@@ -101,6 +115,7 @@ public partial class App : Application
         _tray.AboutRequested += () => ShowDialog(new AboutWindow());
         _tray.QuitRequested += Quit;
         _connection.Start();
+        NetworkCenter.Start();
 
         if (!devRender)   // a render run must never answer the installed app's "show the dashboard" signal
         {
@@ -181,8 +196,8 @@ public partial class App : Application
                 "welcome" => new WelcomeWindow(),
                 "crash" => new CrashWindow(),
                 _ => _dashboard = devSize is { } ds
-                    ? new MainWindow(_connection, AlertCenter.History, TipsCenter) { Width = ds.Width, Height = ds.Height }
-                    : new MainWindow(_connection, AlertCenter.History, TipsCenter) { Height = 1500 },
+                    ? new MainWindow(_connection, AlertCenter.History, TipsCenter, NetworkCenter) { Width = ds.Width, Height = ds.Height }
+                    : new MainWindow(_connection, AlertCenter.History, TipsCenter, NetworkCenter) { Height = 1500 },
             };
             target.ShowActivated = false;
             target.ShowInTaskbar = false;
@@ -225,7 +240,7 @@ public partial class App : Application
         }
         if (_dashboard is null)
         {
-            _dashboard = new MainWindow(_connection!, AlertCenter.History, TipsCenter);
+            _dashboard = new MainWindow(_connection!, AlertCenter.History, TipsCenter, NetworkCenter);
             _dashboard.Closed += (_, _) =>
             {
                 _dashboard = null;
@@ -255,6 +270,7 @@ public partial class App : Application
         Log.Info("Quit from tray");
         _tray?.Dispose();
         _connection?.Dispose();
+        NetworkCenter?.Dispose();
         Shutdown();
     }
 
