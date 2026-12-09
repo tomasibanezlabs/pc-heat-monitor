@@ -73,6 +73,7 @@ public sealed class NetworkTracker(NetworkSettings? settings = null)
 
         // ---- rates ----
         double down = 0, up = 0;
+        var rated = true;   // false for the first sample of a connection: no rate yet, so no chart point (not a fake 0)
         if (r.BytesReceived is { } rx && r.BytesSent is { } tx)
         {
             if (_counters.Count > 0 && (rx < _counters.Last().Rx || tx < _counters.Last().Tx)) _counters.Clear();   // counters restarted
@@ -85,9 +86,10 @@ public sealed class NetworkTracker(NetworkSettings? settings = null)
                 down = (rx - first.Rx) * 8 / 1e6 / secs;
                 up = (tx - first.Tx) * 8 / 1e6 / secs;
             }
+            else rated = false;
         }
         else _counters.Clear();
-        _chart.Enqueue((now, down, up));
+        if (rated) _chart.Enqueue((now, down, up));
         while (_chart.Count > 0 && now - _chart.Peek().T > ChartWindow) _chart.Dequeue();
 
         // ---- pings ----

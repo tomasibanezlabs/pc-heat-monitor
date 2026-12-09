@@ -303,8 +303,8 @@
                                 <TextBlock Text="{Binding LinkLine}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
                                            Visibility="{Binding LinkLine, Converter={StaticResource NotEmptyVis}}" />
                                 <Grid Height="24" Margin="0,6,0,0" ToolTip="{l:Tr Net.Chart.Tip}">
-                                    <ui:Sparkline Values="{Binding RecentDown}" Stroke="{StaticResource Accent}" Minimum="0" MinRange="1" />
-                                    <ui:Sparkline Values="{Binding RecentUp}" Stroke="#A78BFA" Minimum="0" MinRange="1" />
+                                    <ui:Sparkline Values="{Binding RecentDown}" Stroke="{StaticResource Accent}" Minimum="0" MinRange="{Binding ChartRange}" />
+                                    <ui:Sparkline Values="{Binding RecentUp}" Stroke="#A78BFA" Minimum="0" MinRange="{Binding ChartRange}" />
                                 </Grid>
                             </StackPanel>
                         </StackPanel>

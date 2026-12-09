@@ -46,6 +46,9 @@ public sealed class InternetCardViewModel : ObservableObject
     public string LinkLine { get => _linkLine; private set => Set(ref _linkLine, value); }
     public IReadOnlyList<double> RecentDown { get => _down; private set => Set(ref _down, value); }
     public IReadOnlyList<double> RecentUp { get => _up; private set => Set(ref _up, value); }
+    /// <summary>Download and upload share one scale (the larger of the two), so upload isn't drawn as big as download.</summary>
+    public double ChartRange { get => _chartRange; private set => Set(ref _chartRange, value); }
+    private double _chartRange = 1;
     /// <summary>The cards' container style reads this (Simple hides some part cards); the Internet card always shows.</summary>
     public bool ShowTile => true;
     public string AccessibleName => $"{CardTitle}: {SimpleStatusWord}. {PlainLine}";
@@ -58,7 +61,7 @@ public sealed class InternetCardViewModel : ObservableObject
             LinkKind.Wifi => string.IsNullOrEmpty(st.NetworkName) ? Loc.T("Net.Wifi") : st.NetworkName,
             LinkKind.Ethernet => Loc.T("Net.Ethernet"),
             LinkKind.Other => Loc.T("Net.OtherLink"),
-            _ => Loc.T("Net.NotConnected"),
+            _ => "",   // the plain line already says "Not connected to any network"
         };
         SimpleStatusWord = Loc.T($"Net.Verdict.{st.Verdict}");
         StatusBrush = Format.StatusBrush(VerdictStatus(st.Verdict));
@@ -89,6 +92,7 @@ public sealed class InternetCardViewModel : ObservableObject
         LinkLine = string.Join("  ·  ", new[] { link, Loc.T("Net.DropsToday", st.DropsToday.ToString(c)) }.Where(x => x.Length > 0));
         RecentDown = down;
         RecentUp = up;
+        ChartRange = Math.Max(1, Math.Max(down.DefaultIfEmpty(0).Max(), up.DefaultIfEmpty(0).Max()));
         Raise(nameof(AccessibleName));
     }
 

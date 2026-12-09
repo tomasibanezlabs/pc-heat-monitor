@@ -95,14 +95,15 @@ public partial class App : Application
         // Internet monitor (task 11): real Windows data; a render run may use a synthetic connection instead
         // (--dev-network Good|WeakWifi|InternetDown|Flapping|Ethernet|Offline) so screenshots never show this PC's network.
         var netAt = Array.IndexOf(e.Args, "--dev-network");
-        Core.Network.INetworkProvider? netProvider = devRender && netAt >= 0 && netAt + 1 < e.Args.Length
-            && Enum.TryParse<Core.Network.NetworkScenario>(e.Args[netAt + 1], true, out var scenario)
+        // A render never reads the real connection (its Wi-Fi name is private): Good unless a scenario is given.
+        var scenario = Core.Network.NetworkScenario.Good;
+        if (netAt >= 0 && netAt + 1 < e.Args.Length) Enum.TryParse(e.Args[netAt + 1], true, out scenario);
+        Core.Network.INetworkProvider? netProvider = devRender
             ? new Core.Network.SyntheticNetworkProvider(scenario, DateTimeOffset.UtcNow, Settings.Network) : null;
         if (devRender && e.Args.Contains("--dev-internet-check")) Settings.Network = Settings.Network with { CheckInternet = true };
         if (netProvider is Core.Network.SyntheticNetworkProvider syn) syn.Settings = Settings.Network;
         NetworkCenter = new Network.NetworkCoordinator(Settings, netProvider,
-            scratch is null ? (devRender ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-net-" + Environment.ProcessId, "network.db") : null)
-                : Path.Combine(scratch, "network.db"));
+            devRender ? ":memory:" : null);   // a render writes no history
         NetworkCenter.Suspended = devRender;
         AlertCenter.Network = NetworkCenter;
         // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.

@@ -3,7 +3,9 @@
 # It renders the app's own visual tree off-screen (--dev-screenshot): the screen is never captured.
 #   powershell -ExecutionPolicy Bypass -File tools\render-views.ps1 [-Scenario HealthyIdle] [-OutDir docs\screenshots\09-views-top-apps] [-Wait 30] [-Tag idle]
 param([string]$Scenario = 'HealthyIdle', [string]$OutDir = 'docs\screenshots\09-views-top-apps', [int]$Wait = 30, [string]$Tag = '',
-      [string[]]$Languages = @('en', 'es'), [string[]]$Views = @('simple', 'detailed'), [string]$Size = '1040x900')
+      [string[]]$Languages = @('en', 'es'), [string[]]$Views = @('simple', 'detailed'), [string]$Size = '1040x900',
+      # Task 11: the Internet card always shows a synthetic connection in renders (Good unless given here).
+      [ValidateSet('Good', 'WeakWifi', 'InternetDown', 'Flapping', 'Ethernet', 'Offline')][string]$Network = 'Good', [switch]$InternetCheck)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -23,6 +25,8 @@ try {
             $file = Join-Path $OutDir "$view$suffix-$lang.png"
             $args = @('--tray', '--lang', $lang, '--dev-pipe', '--dev-screenshot', "`"$file`"", '--dev-wait', $Wait, '--dev-size', $Size, '--dev-notifications-on')
             if ($view -eq 'detailed') { $args += '--dev-detailed' }
+            $args += @('--dev-network', $Network)
+            if ($InternetCheck) { $args += '--dev-internet-check' }
             $p = Start-Process -FilePath $app -ArgumentList $args -PassThru
             if (-not $p.WaitForExit(($Wait + 40) * 1000)) { Stop-Process $p -Force; throw "Timed out rendering $file" }
             if (-not (Test-Path $file)) { throw "No image produced: $file (see the app log)" }

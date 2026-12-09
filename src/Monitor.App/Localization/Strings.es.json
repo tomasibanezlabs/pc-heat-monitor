@@ -410,7 +410,6 @@
   "Net.Wifi": "Wi-Fi",
   "Net.Ethernet": "Cable (Ethernet)",
   "Net.OtherLink": "Conectado",
-  "Net.NotConnected": "Sin conexión",
   "Net.Verdict.Unknown": "Revisando",
   "Net.Verdict.Good": "Bien",
   "Net.Verdict.Fair": "Regular",
