@@ -74,7 +74,9 @@ public class SecurityTests
     public void Elevated_side_has_no_networking_dependencies()
     {
         string[] elevated = ["PcHeatMonitor.Service", "Monitor.Sensors", "Monitor.Ipc", "Monitor.Core", "LibreHardwareMonitorLib"];
-        string[] forbidden = ["System.Net.Http", "System.Net.Sockets", "System.Net.Requests", "System.Net.WebClient", "System.Net.HttpListener", "System.Net.WebSockets"];
+        string[] forbidden = ["System.Net.Http", "System.Net.Sockets", "System.Net.Requests", "System.Net.WebClient", "System.Net.HttpListener", "System.Net.WebSockets",
+            // Task 11: the internet monitor lives in the tray app only. Its pings and adapter reads must never reach here.
+            "System.Net.Ping", "System.Net.NetworkInformation"];
         var dir = AppContext.BaseDirectory;
         foreach (var name in elevated)
         {
@@ -84,7 +86,13 @@ public class SecurityTests
             Assert.True(File.Exists(path), $"{name}.dll not found next to the tests");
             var refs = AssemblyName.GetAssemblyName(path) is var an
                 ? Assembly.LoadFrom(path).GetReferencedAssemblies().Select(r => r.Name!).ToList() : [];
-            foreach (var f in forbidden) Assert.DoesNotContain(f, refs);
+            foreach (var f in forbidden)
+            {
+                // LibreHardwareMonitorLib has its own network-counter sensors (read-only interface statistics, nothing sent).
+                // We switch them off (IsNetworkEnabled = false); our own elevated assemblies may not reference it at all.
+                if (name == "LibreHardwareMonitorLib" && f == "System.Net.NetworkInformation") continue;
+                Assert.DoesNotContain(f, refs);
+            }
         }
     }
 }

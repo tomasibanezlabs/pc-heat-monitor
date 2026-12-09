@@ -1,4 +1,5 @@
 using PcHeatMonitor.Core.Model;
+using PcHeatMonitor.Core.Network;
 
 namespace PcHeatMonitor.Core.Alerts;
 
@@ -16,6 +17,17 @@ public enum AlertType
     ServiceLost,
     /// <summary>A part that had a temperature reading stopped reporting it.</summary>
     SensorLost,
+    // ---- Internet (task 11). Component id "network"; numbers in Value/Value2/Count. ----
+    /// <summary>No internet for <see cref="NetworkSettings"/>.LostSeconds. Gets through game mode.</summary>
+    ConnectionLost,
+    /// <summary>Back online after a "lost" alert; Duration = how long it was down.</summary>
+    ConnectionBack,
+    /// <summary>Wi-Fi signal weak for a while; Value = signal %.</summary>
+    WeakWifi,
+    /// <summary>Lost pings or slow answers for a while; Value = loss %, Value2 = latency ms.</summary>
+    PoorConnection,
+    /// <summary>Several drops in the last hour; Count = how many.</summary>
+    RepeatedDrops,
 }
 
 public enum AlertSeverity { Info, Warning, Critical }
@@ -34,12 +46,21 @@ public sealed record AlertItem(
     /// <summary>Clock lost vs. its recent peak, in % (throttling).</summary>
     double? ClockDropPercent = null,
     /// <summary>°C gained during <see cref="Duration"/> (fast heat-up).</summary>
-    double? Rise = null)
+    double? Rise = null,
+    /// <summary>Internet alerts: signal % or loss %.</summary>
+    double? Value = null,
+    /// <summary>Internet alerts: latency in ms.</summary>
+    double? Value2 = null,
+    /// <summary>Internet alerts: number of drops.</summary>
+    int? Count = null)
 {
+    public bool IsNetwork => Type is AlertType.ConnectionLost or AlertType.ConnectionBack or AlertType.WeakWifi
+        or AlertType.PoorConnection or AlertType.RepeatedDrops;
+
     public AlertSeverity Severity => Type switch
     {
         AlertType.Critical => AlertSeverity.Critical,
-        AlertType.ServiceLost or AlertType.SensorLost => AlertSeverity.Info,
+        AlertType.ServiceLost or AlertType.SensorLost or AlertType.ConnectionBack => AlertSeverity.Info,
         _ => AlertSeverity.Warning,
     };
 }

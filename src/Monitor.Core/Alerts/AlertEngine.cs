@@ -60,21 +60,32 @@ public sealed class AlertEngine(AlertSettings? settings = null)
     }
 
     /// <summary>Returns the notifications to show now (usually none).</summary>
-    public IReadOnlyList<Alert> Evaluate(DateTimeOffset now, IReadOnlyList<ComponentStatus> statuses, Snapshot? snapshot, AlertContext ctx)
+    /// <param name="network">Internet items from <see cref="Network.NetworkAlertRules"/> (task 11): they go through the same
+    /// pause, merge, cap and game-mode gates. "Connection lost/back" are exempt from the hourly cap (rare, paired, and
+    /// already filtered: a lost alert needs 20 s offline, and repeated drops become one summary).</param>
+    public IReadOnlyList<Alert> Evaluate(DateTimeOffset now, IReadOnlyList<ComponentStatus> statuses, Snapshot? snapshot, AlertContext ctx,
+        IReadOnlyList<AlertItem>? network = null)
     {
         var output = new List<Alert>();
         var s = Settings;
+        // The heat switch ("Notify me when something is heating up") turns off heat alerts only; the internet alerts
+        // have their own switches in Settings → Internet (task 11) and still pass through here.
         if (!s.Enabled)
         {
-            _pending.Clear(); _pendingSince = null; _held.Clear();
+            _pending.RemoveAll(i => !i.IsNetwork);
+            if (_pending.Count == 0) _pendingSince = null;
+            _held.Clear();
             foreach (var t in _tracks.Values) t.Reset();
-            return output;
+            _serviceLostSince = null;
+            _serviceLostAlerted = false;
+            if (network is not { Count: > 0 } && _pendingSince is null) return output;
+            statuses = [];
         }
 
         var triggered = new List<AlertItem>();
 
         // ---- service reachability ----
-        if (!ctx.ServiceConnected)
+        if (!ctx.ServiceConnected && s.Enabled)
         {
             _serviceLostSince ??= now;
             if (!_serviceLostAlerted && (now - _serviceLostSince.Value).TotalSeconds >= s.ServiceLostSeconds)
@@ -98,6 +109,8 @@ public sealed class AlertEngine(AlertSettings? settings = null)
             triggered.AddRange(EvaluateComponent(now, st, comp, tr, s));
         }
 
+        if (network is not null) triggered.AddRange(network);
+
         // ---- gating ----
         var fullscreenHold = ctx.FullscreenAppRunning && s.OnlyCriticalWhenFullscreen;
         var paused = ctx.PausedUntil is { } until && until > now;
@@ -114,7 +127,9 @@ public sealed class AlertEngine(AlertSettings? settings = null)
             var track = item.ComponentId.Length > 0 ? _tracks.GetValueOrDefault(item.ComponentId) : null;
             // Cooldown, except for an escalation (Hot → Throttling is news: the job is now slower).
             if (track?.LastAlert is { } last && (now - last).TotalMinutes < s.CooldownMinutes && Rank(item.Type) <= track.LastRank) continue;
-            if (fullscreenHold && item.Type != AlertType.Throttling)
+            // Game mode: throttling (lost work) and a lost connection (with its "back" follow-up) still notify; the rest
+            // waits for the summary.
+            if (fullscreenHold && item.Type is not (AlertType.Throttling or AlertType.ConnectionLost or AlertType.ConnectionBack))
             {
                 Hold(item);
                 continue;
@@ -126,11 +141,15 @@ public sealed class AlertEngine(AlertSettings? settings = null)
         // ---- merge window, then the hourly cap ----
         if (_pendingSince is { } since && (now - since).TotalSeconds >= s.MergeSeconds)
         {
-            if (_delivered.Count < s.MaxPerHour)
+            var capped = _delivered.Count >= s.MaxPerHour;
+            var items = _pending.GroupBy(i => (i.ComponentId, i.Type)).Select(g => g.Last())
+                .Where(i => !capped || CapExempt(i.Type)).ToList();
+            // Lost and back within one merge window: "back, it was down 25 s" says both.
+            if (items.Any(i => i.Type == AlertType.ConnectionBack)) items.RemoveAll(i => i.Type == AlertType.ConnectionLost);
+            if (items.Count > 0)
             {
-                var items = _pending.GroupBy(i => (i.ComponentId, i.Type)).Select(g => g.Last()).ToList();
                 output.Add(new Alert(Guid.NewGuid(), now, items));
-                _delivered.Enqueue(now);
+                if (items.Any(i => !CapExempt(i.Type))) _delivered.Enqueue(now);
                 foreach (var i in items)
                     if (_tracks.GetValueOrDefault(i.ComponentId) is { } t) { t.LastAlert = now; t.LastRank = Math.Max(t.LastRank, Rank(i.Type)); }
             }
@@ -158,6 +177,8 @@ public sealed class AlertEngine(AlertSettings? settings = null)
 
         return output;
     }
+
+    private static bool CapExempt(AlertType t) => t is AlertType.ConnectionLost or AlertType.ConnectionBack;
 
     private static int Rank(AlertType t) => t switch
     {
