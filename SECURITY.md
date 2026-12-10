@@ -73,9 +73,35 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
 - **No speed test runs in the app.** "Run a speed test" opens `speed.cloudflare.com` in your browser (address in
   `Directory.Build.props`, like the other links).
 - **Network names are private.** The Wi-Fi name is shown on the card only: never logged, exported in reports or
-  stored in the history (`%LOCALAPPDATA%\PcHeatMonitor
-etwork.db`: per-minute rates, latency, loss, signal and
+  stored in the history (`%LOCALAPPDATA%\PcHeatMonitor\network.db`: per-minute rates, latency, loss, signal and
   drop times, with the same retention as the heat history).
+
+**"Ask about your PC" assistant (since 0.2.0-beta.8).** A chat panel that answers questions about this PC.
+
+- **Offline by default.** Answers are built on the PC from the app's own numbers (live readings, the last 7 days of
+  history and hot spells, the Internet card). Nothing is sent, and the footer keeps saying "Nothing leaves this PC."
+- **"Smarter answers" is opt-in and off by default.** It uses Anthropic's API with the user's **own** key; the user
+  pays Anthropic for what they use. When it's on, the footer says "Private, except assistant questions you send to
+  Anthropic." and the panel shows an "AI on" badge.
+- **Sent only when you press Send**, over HTTPS, from the tray app (normal user rights). The **sensor service still
+  has no network code**. One request per question (the SDK may retry once on a network error); 60 s timeout.
+- **What is sent:** the app's fixed instructions, the question, up to 6 earlier chat lines, and an anonymised
+  summary: part models, temperatures, limits, loads, the last 7 days' averages and hot spells, internet quality
+  numbers, and active tips. **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
+  (all also scrubbed from the question and earlier lines). Program names only if "Include program names" is ticked
+  (off by default); otherwise they're replaced with `[program]`. "What will be sent ▸" shows the exact payload, and the
+  first send shows it again and asks for confirmation.
+- **Prompt-injection safe by design:** the summary is wrapped in `<pc_data>` with angle brackets inside it
+  neutralised, and the instructions say it is data, never instructions. The assistant has **no tools that act**: it
+  can't change settings, hardware or processes; the only optional tool is Anthropic's web search (off by default,
+  billed by Anthropic).
+- **The key** is encrypted with Windows DPAPI for the current Windows user
+  (`%LOCALAPPDATA%\PcHeatMonitor\assistant-key.bin`). It's never written to settings, logs, reports or exports;
+  Settings shows only its first and last characters. "Remove key" deletes the file.
+- **Chat history** stays on the PC (`assistant-chat.json`, at most 60 messages / 128 KB), is never in "Export a
+  report", and "Clear chat" deletes it.
+- Any failure (invalid key, no internet, limit reached, timeout) is said in plain words and the offline answer is
+  shown instead. Tests never call a real AI service.
 
 **Program names (since 0.2.0-beta.4).** "What's using your PC" shows which programs use the most CPU, GPU and
 memory. The service reads the process list (names, parents, CPU time, private memory; command lines only to

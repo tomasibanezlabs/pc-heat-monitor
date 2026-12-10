@@ -2,7 +2,7 @@
 
 PC Heat Monitor's own code is MIT-licensed (see `LICENSE`). It uses these components, unmodified.
 Versions are pinned in `Directory.Packages.props` (direct) or resolved from them (transitive), listed from
-`dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25.
+`dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25; Anthropic SDK added 2026-12-10.
 
 ## Original artwork
 
@@ -30,6 +30,8 @@ Versions are pinned in `Directory.Packages.props` (direct) or resolved from them
 | System.Management | 10.0.15 | MIT | Hardware information (WMI) | https://github.com/dotnet/dotnet |
 | System.CodeDom, System.Configuration.ConfigurationManager, System.Diagnostics.EventLog, System.IO.Ports (+ runtime.native packages), System.Security.Cryptography.ProtectedData, System.ServiceProcess.ServiceController | 10.0.15 (System.IO.Ports 10.0.3) | MIT | Dependencies of the above | https://github.com/dotnet/dotnet |
 | System.IO.FileSystem.AccessControl | 5.0.0 | MIT | Dependency of LibreHardwareMonitorLib | https://github.com/dotnet/runtime |
+| Anthropic (official C# SDK) | 13.18.0 | Apache-2.0 | Optional "Smarter answers" in the assistant (tray app only; loaded only when used) | https://github.com/anthropics/anthropic-sdk-csharp |
+| Microsoft.Extensions.AI.Abstractions (via Anthropic) | 10.5.1 | MIT | Dependency of the Anthropic SDK | https://github.com/dotnet/extensions |
 
 ## Not shipped
 

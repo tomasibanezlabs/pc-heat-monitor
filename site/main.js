@@ -59,6 +59,8 @@
     "a4": "No, a propósito. Es de solo lectura: te dice qué pasa y qué podés hacer.",
     "q5": "¿Cómo la desinstalo?",
     "a5": "Configuración de Windows → Aplicaciones → PC Heat Monitor → Desinstalar. Quita el servicio, la app y el inicio automático, y pregunta si querés conservar el historial.",
+    "q10": "¿El asistente envía mis datos?",
+    "a10": "No, de fábrica no. \"Preguntá sobre tu PC\" responde sin conexión, con los números que la app ya midió en tu PC. \"Respuestas más inteligentes\" es opcional y está apagado salvo que lo actives con tu propia clave de Anthropic (le pagás a Anthropic lo que uses). En ese caso, solo cuando tocás Enviar, tu pregunta y un resumen anónimo van a Anthropic: sin nombre de usuario ni de PC, rutas de carpetas, nombre del Wi-Fi, números de serie ni direcciones MAC, y los nombres de los programas solo si lo permitís. Antes del primer envío ves exactamente qué se manda, y el pie de la app avisa que está activado. El asistente solo responde: no puede cambiar nada.",
     "q9": "¿La app usa internet?",
     "a9": "Solo cuando vos se lo pedís. \"Buscar actualizaciones\" y la descarga del driver corren cuando hacés clic. La tarjeta Internet lee lo que Windows ya sabe (señal Wi-Fi, tráfico, estado de la conexión) y manda un ping mínimo a tu propio router, que nunca sale de tu red de casa. \"Probar también internet\" hace ping a una dirección (1.1.1.1 de fábrica) cada 15 segundos: está apagado salvo que lo actives en Configuración. Los tests de velocidad abren una página en tu navegador; la app nunca hace uno, y el nombre de tu Wi-Fi nunca se guarda en registros ni en exportaciones.",
     "q6": "¿Funciona en notebooks?",
