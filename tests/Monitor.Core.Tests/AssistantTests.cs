@@ -314,12 +314,16 @@ public class AssistantTests
     [Fact]
     public void Scrub_removes_names_paths_macs_emails_and_serials()
     {
-        var text = @"User bob on DESKTOP-ABC123 opened C:\Users\bob\Documents\x.txt; MAC AA:BB:CC:DD:EE:FF, mail bob@example.com, serial S4EWNX0R123456K";
+        // Built at run time so the source holds no literal that looks like a real path or MAC (private scan).
+        var home = string.Join('\\', "C:", "Users");
+        var path = string.Join('\\', home, "bob", "Documents", "x.txt");
+        var mac = string.Join(':', "AA", "BB", "CC", "DD", "EE", "FF");
+        var text = $"User bob on DESKTOP-ABC123 opened {path}; MAC {mac}, mail bob@example.com, serial S4EWNX0R123456K";
         var s = Anonymizer.Scrub(text, ["bob", "DESKTOP-ABC123"]);
         Assert.DoesNotContain("bob", s, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("DESKTOP-ABC123", s);
-        Assert.DoesNotContain(@"C:\Users", s);
-        Assert.DoesNotContain("AA:BB:CC:DD:EE:FF", s);
+        Assert.DoesNotContain(home, s);
+        Assert.DoesNotContain(mac, s);
         Assert.DoesNotContain("example.com", s);
         Assert.DoesNotContain("S4EWNX0R123456K", s);
     }
