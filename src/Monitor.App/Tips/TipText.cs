@@ -12,6 +12,7 @@ public static class TipText
     public static string Arg(EvidenceArg a)
     {
         if (a.Unit == EvidenceUnit.Text) return a.Text ?? "";
+        if (a.Unit == EvidenceUnit.Key) return a.Text is { } k ? Loc.T(k) : "";
         return a.Number is { } n ? Number(a.Unit, n) : "—";
     }
 
@@ -25,6 +26,11 @@ public static class TipText
         EvidenceUnit.Minutes => Format.Duration(TimeSpan.FromMinutes(n)),
         EvidenceUnit.MB => $"{n.ToString("N0", C)}{Format.Nb}MB",
         EvidenceUnit.GB => $"{n.ToString("0.0", C)}{Format.Nb}GB",
+        EvidenceUnit.Time => Format.DayTime(DateTimeOffset.FromUnixTimeSeconds((long)n)),
+        EvidenceUnit.Mbps => $"{n.ToString(n >= 10 ? "0" : "0.#", C)}{Format.Nb}Mbps",
+        EvidenceUnit.Ms => n < 1 ? $"<1{Format.Nb}ms" : $"{n.ToString("0", C)}{Format.Nb}ms",
+        EvidenceUnit.Watts => $"{n.ToString("0", C)}{Format.Nb}W",
+        EvidenceUnit.Rpm => $"{n.ToString("N0", C)}{Format.Nb}RPM",
         _ => n.ToString("0.#", C),
     };
 

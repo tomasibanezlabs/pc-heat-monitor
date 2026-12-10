@@ -18,7 +18,15 @@ public enum TipSafety
 public enum TipSeverity { Info, Advice, Warning }
 
 /// <summary>Unit of a number in the evidence; the app formats it (°C, %, MHz…) in the user's language.</summary>
-public enum EvidenceUnit { Celsius, CelsiusDelta, Percent, MHz, Seconds, Minutes, MB, GB, Count, Text }
+public enum EvidenceUnit
+{
+    Celsius, CelsiusDelta, Percent, MHz, Seconds, Minutes, MB, GB, Count, Text,
+    // Added for the assistant (task 12); appended so stored values keep their numbers.
+    /// <summary>A moment: Number is Unix seconds; shown as day + time in the user's time zone.</summary>
+    Time, Mbps, Ms, Watts, Rpm,
+    /// <summary>Text is a dictionary key, shown translated ("Part.Lower.Cpu" → "processor").</summary>
+    Key,
+}
 
 /// <summary>One value in a piece of evidence: a number with its unit, or a text (a program or part name).</summary>
 public sealed record EvidenceArg(double? Number, EvidenceUnit Unit, string? Text = null)
@@ -34,6 +42,12 @@ public sealed record EvidenceArg(double? Number, EvidenceUnit Unit, string? Text
     public static EvidenceArg Gb(double v) => new(Math.Round(v, 1), EvidenceUnit.GB);
     public static EvidenceArg N(double v) => new(v, EvidenceUnit.Count);
     public static EvidenceArg T(string s) => new(null, EvidenceUnit.Text, s);
+    public static EvidenceArg At(DateTimeOffset t) => new(t.ToUnixTimeSeconds(), EvidenceUnit.Time);
+    public static EvidenceArg Mbit(double v) => new(Math.Round(v, 1), EvidenceUnit.Mbps);
+    public static EvidenceArg Millis(double v) => new(Math.Round(v), EvidenceUnit.Ms);
+    public static EvidenceArg W(double v) => new(Math.Round(v), EvidenceUnit.Watts);
+    public static EvidenceArg Rpm(double v) => new(Math.Round(v), EvidenceUnit.Rpm);
+    public static EvidenceArg K(string key) => new(null, EvidenceUnit.Key, key);
 }
 
 /// <summary>A measured fact: dictionary key "Evidence.{Key}" with numbered placeholders for <see cref="Args"/>.</summary>
