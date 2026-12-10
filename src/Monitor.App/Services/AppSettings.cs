@@ -20,6 +20,8 @@ public sealed class AppSettings
     public Core.Tips.TipSettings Tips { get; set; } = Core.Tips.TipSettings.Recommended;
     /// <summary>Internet monitor (task 11). "Also check the internet itself" is off by default.</summary>
     public Core.Network.NetworkSettings Network { get; set; } = Core.Network.NetworkSettings.Recommended;
+    /// <summary>"Ask about your PC" (task 12). The key itself is never here: see Assistant.KeyStore.</summary>
+    public Assistant.AssistantSettings Assistant { get; set; } = new();
 
     public static string FilePath => Path.Combine(AppInfo.UserDataFolder, "settings.json");
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
