@@ -215,9 +215,23 @@ public partial class App : Application
                 timer.Stop();
                 if (e.Args.Contains("--dev-scroll-end") && target is MainWindow mw) mw.ScrollToEnd();
                 if (e.Args.Contains("--dev-scroll-tips") && target is MainWindow mt) mt.ScrollToTips();
-                try { Ui.WindowRenderer.SavePng(target, path, scale); }
-                catch (Exception ex) { Log.Warn($"Screenshot failed: {ex}"); }
-                finally { Quit(); }
+                void Save()
+                {
+                    try { Ui.WindowRenderer.SavePng(target, path, scale); }
+                    catch (Exception ex) { Log.Warn($"Screenshot failed: {ex}"); }
+                    finally { Quit(); }
+                }
+                // --dev-details cpu|gpu|storage|memory|motherboard|network [--dev-details-advanced]: render the pop-up open
+                // (task 12), after a moment for its last-hour chart to load.
+                var detailsAt = Array.IndexOf(e.Args, "--dev-details");
+                if (detailsAt >= 0 && detailsAt + 1 < e.Args.Length && target is MainWindow md)
+                {
+                    md.OpenDetailsForRender(e.Args[detailsAt + 1], e.Args.Contains("--dev-details-advanced"));
+                    var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                    later.Tick += (_, _) => { later.Stop(); Save(); };
+                    later.Start();
+                }
+                else Save();
             };
             timer.Start();
             return;

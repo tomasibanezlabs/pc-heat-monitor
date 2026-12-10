@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using PcHeatMonitor.App.Localization;
 using PcHeatMonitor.App.Services;
 using PcHeatMonitor.App.ViewModels;
@@ -20,6 +22,7 @@ public partial class MainWindow : Window
         Title = AppInfo.Name;
         ProductName.Text = AppInfo.Name;
         DataContext = _vm = new DashboardViewModel(connection, alerts, tips, network);
+        _vm.PropertyChanged += OnViewModelChanged;
         Loc.Instance.PropertyChanged += OnLanguageChanged;
         RefreshCodeStrings();
     }
@@ -28,17 +31,87 @@ public partial class MainWindow : Window
 
     private void RefreshCodeStrings() => VersionText.Text = Loc.T("App.VersionLabel", AppInfo.Version);
 
-    private void Card_Click(object sender, RoutedEventArgs e)
+    // ---------------- Details pop-up (task 12) ----------------
+
+    private IInputElement? _returnFocus;
+
+    /// <summary>A card, or its "Details ›" button: opens that part's pop-up (in Simple and Detailed alike).</summary>
+    private void Card_Click(object sender, RoutedEventArgs e) => OpenDetails(sender as FrameworkElement);
+    private void Details_Click(object sender, RoutedEventArgs e) => OpenDetails(sender as FrameworkElement);
+
+    private void OpenDetails(FrameworkElement? from)
     {
-        if (sender is FrameworkElement { Tag: ComponentCardViewModel card }) _vm.Selected = card;
-        // Simple: a card opens Detailed with that part's history (task 09); Detailed: it just selects the history.
-        if (_vm.IsSimple) { _vm.IsDetailed = true; MainScroll.ScrollToTop(); }
+        if (from?.Tag is not { } item) return;
+        _returnFocus = from;
+        _vm.OpenDetails(item);
     }
 
-    /// <summary>The Internet card: in Simple it opens Detailed (its numbers are there), like a part card.</summary>
-    private void InternetCard_Click(object sender, RoutedEventArgs e)
+    /// <summary>Development renders: open the pop-up for the first part of a kind ("cpu", "gpu"…, or "network").</summary>
+    public void OpenDetailsForRender(string kind, bool advanced)
     {
-        if (_vm.IsSimple) { _vm.IsDetailed = true; MainScroll.ScrollToTop(); }
+        object? item = kind.Equals("network", StringComparison.OrdinalIgnoreCase) ? _vm.Internet
+            : _vm.Cards.FirstOrDefault(c => c.Kind.ToString().Equals(kind, StringComparison.OrdinalIgnoreCase));
+        if (item is null) return;
+        _vm.OpenDetails(item);
+        _vm.Details.ShowAdvanced = advanced;
+        if (advanced) Dispatcher.BeginInvoke(() => { UpdateLayout(); DetailsScroll.ScrollToEnd(); }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(DashboardViewModel.DetailsOpen)) return;
+        if (_vm.DetailsOpen) ShowDetailsLayer(); else HideDetailsLayer();
+    }
+
+    /// <summary>Short fade and scale (160 ms in, 110 ms out); none when Windows' animations are turned off.</summary>
+    private static bool Animate => SystemParameters.ClientAreaAnimation;
+
+    private void ShowDetailsLayer()
+    {
+        DetailsLayer.Visibility = Visibility.Visible;
+        // The page behind stays visible but out of reach of the keyboard and screen readers.
+        Page.IsEnabled = false;
+        if (Animate)
+        {
+            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+            var d = TimeSpan.FromMilliseconds(160);
+            DetailsLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, d) { EasingFunction = ease });
+            DetailsScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1, d) { EasingFunction = ease });
+            DetailsScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1, d) { EasingFunction = ease });
+        }
+        else DetailsLayer.Opacity = 1;
+        DetailsScroll.ScrollToTop();
+        Dispatcher.BeginInvoke(() => DetailsDialog.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private void HideDetailsLayer()
+    {
+        Page.IsEnabled = true;
+        void Done()
+        {
+            DetailsLayer.Visibility = Visibility.Collapsed;
+            if (_returnFocus is UIElement { IsVisible: true } el) el.Focus();
+            _returnFocus = null;
+        }
+        if (!Animate) { Done(); return; }
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(110)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
+        fade.Completed += (_, _) => { if (!_vm.DetailsOpen) Done(); };
+        DetailsLayer.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void DetailsClose_Click(object sender, RoutedEventArgs e) => _vm.CloseDetails();
+
+    private void DetailsScrim_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => _vm.CloseDetails();
+
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape && _vm.DetailsOpen)
+        {
+            _vm.CloseDetails();
+            e.Handled = true;
+            return;
+        }
+        base.OnPreviewKeyDown(e);
     }
 
     private void SpeedTest_Click(object sender, RoutedEventArgs e) => DashboardViewModel.OpenSpeedTest();

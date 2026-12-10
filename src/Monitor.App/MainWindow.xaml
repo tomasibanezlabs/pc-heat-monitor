@@ -125,29 +125,186 @@
             </Setter>
         </Style>
 
+        <!-- Task 12: a small rounded ghost button ("Details ›"): quiet until hovered, clear focus ring for the keyboard. -->
+        <Style x:Key="GhostButton" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Bd" Background="Transparent" BorderThickness="1" BorderBrush="#2EFFFFFF" CornerRadius="7" Padding="10,4,8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentPresenter VerticalAlignment="Center" />
+                                <Path x:Name="Chevron" Data="M0,0 L4,4 L0,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="5" Height="9" Margin="7,1,0,0" VerticalAlignment="Center" Opacity="0.75" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#52FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                                <Setter TargetName="Bd" Property="Padding" Value="9,3,7,3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Same look as a toggle ("Advanced ›"): the chevron turns down when open. -->
+        <Style x:Key="GhostToggle" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" BorderThickness="1" BorderBrush="#2EFFFFFF" CornerRadius="7" Padding="10,4,8,4">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentPresenter VerticalAlignment="Center" />
+                                <Path x:Name="Chevron" Data="M0,0 L4,4 L0,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="5" Height="9" Margin="7,1,0,0" VerticalAlignment="Center" Opacity="0.75"
+                                      RenderTransformOrigin="0.5,0.5" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#52FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="90" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#24FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                                <Setter TargetName="Bd" Property="Padding" Value="9,3,7,3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The pop-up's ✕: a round icon button. -->
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Width="32" Height="32" CornerRadius="16" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                            <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1AFFFFFF" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Details pop-up rows: name left, value right in tabular digits; an optional thin bar (load) in between. -->
+        <DataTemplate x:Key="DetailRowTemplate" DataType="{x:Type vm:DetailRow}">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" MinWidth="96" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Width="72" Height="5" CornerRadius="2.5" Background="{StaticResource Border}" Margin="12,0,0,0" VerticalAlignment="Center"
+                        Visibility="{Binding HasBar, Converter={StaticResource BoolVis}}">
+                    <Border HorizontalAlignment="Left" CornerRadius="2.5" Background="{StaticResource Accent}">
+                        <Border.Width>
+                            <MultiBinding Converter="{StaticResource Fraction}">
+                                <Binding Path="Fraction" />
+                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                            </MultiBinding>
+                        </Border.Width>
+                    </Border>
+                </Border>
+                <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="13" TextAlignment="Right" Typography.NumeralAlignment="Tabular"
+                           Typography.NumeralStyle="Lining" VerticalAlignment="Center" Margin="12,0,0,0" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Per-core cells: "#1  45 %" with a thin load bar, four per row. -->
+        <DataTemplate x:Key="DetailCellTemplate" DataType="{x:Type vm:DetailRow}">
+            <Border Background="#0AFFFFFF" CornerRadius="6" Padding="8,5" Margin="0,0,6,6">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="12" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    </DockPanel>
+                    <Border Height="3" CornerRadius="1.5" Background="{StaticResource Border}" Margin="0,4,0,0"
+                            Visibility="{Binding HasBar, Converter={StaticResource BoolVis}}">
+                        <Border HorizontalAlignment="Left" CornerRadius="1.5" Background="{StaticResource Accent}">
+                            <Border.Width>
+                                <MultiBinding Converter="{StaticResource Fraction}">
+                                    <Binding Path="Fraction" />
+                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border, AncestorLevel=1}" />
+                                </MultiBinding>
+                            </Border.Width>
+                        </Border>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DetailGroupTemplate" DataType="{x:Type vm:DetailGroup}">
+            <StackPanel Margin="0,0,0,18">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource DetailRowTemplate}" Focusable="False"
+                              Visibility="{Binding HasRows, Converter={StaticResource BoolVis}}" />
+                <ItemsControl ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource DetailCellTemplate}" Focusable="False" Margin="0,6,-6,0"
+                              Visibility="{Binding HasCells, Converter={StaticResource BoolVis}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
         <!-- Task 10: one part card for both views, same size everywhere (UniformGrid). Friendly name, the model as a
              small grey subtitle (wrapped, never cut), the big number, the pill and one plain line. Detailed adds the limit,
              load/clock/power and fan as small lines, and the sensor list. -->
         <DataTemplate x:Key="CardTemplate" DataType="{x:Type vm:ComponentCardViewModel}">
             <Border x:Name="Frame" Style="{StaticResource Card}" Margin="0,0,12,12">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,12"
-                                Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                        <ToggleButton x:Name="DetailsToggle" Style="{StaticResource TextToggle}" Content="{l:Tr Details.Show}" FontSize="12" HorizontalAlignment="Left" />
-                        <ItemsControl ItemsSource="{Binding Sensors}" Margin="0,6,0,0"
-                                      Visibility="{Binding IsChecked, ElementName=DetailsToggle, Converter={StaticResource BoolVis}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <DockPanel Margin="0,1">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontSize="12" Margin="10,0,0,0" />
-                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
+                    <!-- Task 12: cards never expand; "Details ›" (and the whole card) opens the pop-up. -->
+                    <Button DockPanel.Dock="Bottom" Style="{StaticResource GhostButton}" Content="{l:Tr Details.Open}" Margin="18,0,18,14"
+                            HorizontalAlignment="Left" Click="Details_Click" Tag="{Binding}" AutomationProperties.HelpText="{l:Tr Card.OpenDetails}" />
                     <Button Style="{StaticResource CardButton}" Click="Card_Click" Tag="{Binding}" VerticalAlignment="Stretch" VerticalContentAlignment="Top"
-                            ToolTip="{l:Tr Card.ShowHistory}"
+                            ToolTip="{l:Tr Card.OpenDetails}"
                             AutomationProperties.Name="{Binding AccessibleName}">
                         <StackPanel>
                             <!-- Title + model share one height across all cards (the tallest wins, e.g. a two-line processor
@@ -190,6 +347,10 @@
                 </DockPanel>
             </Border>
             <DataTemplate.Triggers>
+                <!-- The whole card reacts to the pointer: it is one big button. -->
+                <Trigger SourceName="Frame" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="#40FFFFFF" />
+                </Trigger>
                 <!-- The selected card (whose history is shown) is outlined only in Detailed, where the history is. -->
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
@@ -213,12 +374,15 @@
         <DataTemplate x:Key="InternetCardTemplate" DataType="{x:Type vm:InternetCardViewModel}">
             <Border x:Name="Frame" Style="{StaticResource Card}" Margin="0,0,12,12">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Margin="18,0,18,12"
-                                Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
-                        <Button Content="{l:Tr Net.SpeedTest}" Style="{StaticResource LinkButton}" FontSize="12" HorizontalAlignment="Left"
-                                Click="SpeedTest_Click" ToolTip="{l:Tr Net.SpeedTest.Tip}" />
-                    </StackPanel>
-                    <Button Style="{StaticResource CardButton}" Click="InternetCard_Click" VerticalAlignment="Stretch" VerticalContentAlignment="Top"
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="18,0,18,14">
+                        <Button Style="{StaticResource GhostButton}" Content="{l:Tr Details.Open}" Click="Details_Click" Tag="{Binding}" Margin="0,0,14,0"
+                                AutomationProperties.HelpText="{l:Tr Card.OpenDetails}" />
+                        <Button Content="{l:Tr Net.SpeedTest}" Style="{StaticResource LinkButton}" FontSize="12" VerticalAlignment="Center"
+                                Click="SpeedTest_Click" ToolTip="{l:Tr Net.SpeedTest.Tip}"
+                                Visibility="{Binding DataContext.IsDetailed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}" />
+                    </WrapPanel>
+                    <Button Style="{StaticResource CardButton}" Click="Card_Click" Tag="{Binding}" ToolTip="{l:Tr Card.OpenDetails}"
+                            VerticalAlignment="Stretch" VerticalContentAlignment="Top"
                             AutomationProperties.Name="{Binding AccessibleName}">
                         <StackPanel>
                             <Grid>
@@ -312,6 +476,9 @@
                 </DockPanel>
             </Border>
             <DataTemplate.Triggers>
+                <Trigger SourceName="Frame" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="#40FFFFFF" />
+                </Trigger>
                 <DataTrigger Binding="{Binding HasProblem}" Value="True">
                     <Setter TargetName="Plain" Property="Foreground" Value="{Binding StatusBrush}" />
                 </DataTrigger>
@@ -447,7 +614,8 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Grid Margin="28,22,28,16">
+    <Grid>
+    <Grid x:Name="Page" Margin="28,22,28,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -859,5 +1027,80 @@
                     VerticalAlignment="Bottom" Click="HelpFaq_Click" />
             <TextBlock Text="{l:Tr Privacy.Short}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
         </DockPanel>
+    </Grid>
+
+    <!-- Task 12: the Details pop-up. A centred modal over a dimmed page; ✕, Esc or a click outside closes it. -->
+    <Grid x:Name="DetailsLayer" Visibility="Collapsed">
+        <Border x:Name="DetailsScrim" Background="#B3080A0D" MouseLeftButtonDown="DetailsScrim_MouseDown" />
+        <Border x:Name="DetailsDialog" Style="{StaticResource Card}" MaxWidth="640" Margin="24,28" VerticalAlignment="Center"
+                DataContext="{Binding Details}" RenderTransformOrigin="0.5,0.5" Focusable="True" FocusVisualStyle="{x:Null}"
+                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle"
+                AutomationProperties.Name="{Binding Title}">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="DetailsScale" />
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="32" ShadowDepth="10" Opacity="0.45" Color="Black" />
+            </Border.Effect>
+            <DockPanel>
+                <!-- Header: icon, friendly name, model, status, ✕ -->
+                <DockPanel DockPanel.Dock="Top" Margin="20,16,14,0">
+                    <Button x:Name="DetailsClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" VerticalAlignment="Top"
+                            Click="DetailsClose_Click" AutomationProperties.Name="{Binding CloseName}" ToolTip="{Binding CloseName}" />
+                    <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Background="#14FFFFFF" Margin="0,2,14,0" VerticalAlignment="Top">
+                        <Path Data="{Binding Icon}" Stroke="{StaticResource Accent}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round" Stretch="Uniform" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            <Border VerticalAlignment="Center" CornerRadius="11" Padding="9,2" Background="#1AFFFFFF"
+                                    Visibility="{Binding StatusWord, Converter={StaticResource NotEmptyVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding StatusWord}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Visibility="{Binding HasSubtitle, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer x:Name="DetailsScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,0,0" Padding="20,0,20,8">
+                    <StackPanel Margin="0,0,0,6">
+                        <!-- Last hour -->
+                        <TextBlock Text="{Binding ChartTitle}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,0,4" />
+                        <ui:HistoryChart Height="150" Points="{Binding History}" Limit="{Binding HistoryLimit}" Metric="{Binding Metric}"
+                                         Range="{Binding Range}" End="{Binding HistoryEnd}"
+                                         Visibility="{Binding IsPart, Converter={StaticResource BoolVis}}" />
+                        <Grid Height="70" Visibility="{Binding IsInternet, Converter={StaticResource BoolVis}}">
+                            <ui:Sparkline Values="{Binding Down}" Stroke="{StaticResource Accent}" Minimum="0" MinRange="{Binding ChartRange}" />
+                            <ui:Sparkline Values="{Binding Up}" Stroke="#A78BFA" Minimum="0" MinRange="{Binding ChartRange}" />
+                        </Grid>
+                        <Border Height="1" Background="{StaticResource Border}" Margin="0,14,0,14" />
+                        <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource DetailGroupTemplate}" Focusable="False" />
+                        <!-- Advanced: raw names, duplicates and voltages, collapsed by default. -->
+                        <ToggleButton Style="{StaticResource GhostToggle}" Content="{l:Tr Details.Advanced}" HorizontalAlignment="Left"
+                                      IsChecked="{Binding ShowAdvanced}" Margin="0,0,0,12"
+                                      Visibility="{Binding HasAdvanced, Converter={StaticResource BoolVis}}" />
+                        <ItemsControl ItemsSource="{Binding AdvancedGroups}" ItemTemplate="{StaticResource DetailGroupTemplate}" Focusable="False">
+                            <ItemsControl.Style>
+                                <Style TargetType="ItemsControl">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowAdvanced}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
+                        </ItemsControl>
+                        <TextBlock Text="{l:Tr Details.Advanced.Note}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                                   Visibility="{Binding HasAdvanced, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
     </Grid>
 </Window>

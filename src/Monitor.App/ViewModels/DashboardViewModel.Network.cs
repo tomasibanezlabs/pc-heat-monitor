@@ -186,6 +186,7 @@ public sealed partial class DashboardViewModel
         if (!ShowInternet) return;
         var s = CurrentSettings?.Network ?? NetworkSettings.Recommended;
         Internet.Update(_network.State, _network.RecentDown, _network.RecentUp, NetworkSettings.SafeHost(s.InternetHost));
+        if (DetailsOpen && Details.IsInternet) RefreshDetails();
         // Its tips join the heat tips (same list, same feedback buttons) when they change.
         if (!_network.Tips.Select(t => t.Key).SequenceEqual(_lastNetworkTips))
         {

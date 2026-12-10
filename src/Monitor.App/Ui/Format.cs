@@ -69,7 +69,7 @@ public static class Format
             SensorKind.Fan => $"{v.ToString("0", C)}{Nb}RPM",
             SensorKind.Voltage => $"{v.ToString("0.000", C)}{Nb}V",
             SensorKind.Data => $"{v.ToString("0.0", C)}{Nb}GB",
-            SensorKind.SmallData => $"{v.ToString("0", C)}{Nb}MB",
+            SensorKind.SmallData => $"{v.ToString("#,0", C)}{Nb}MB",
             SensorKind.Throughput => $"{(v / 1048576).ToString("0.0", C)}{Nb}MB/s",
             _ => v.ToString("0.##", C),
         };

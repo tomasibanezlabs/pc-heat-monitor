@@ -25,8 +25,6 @@ public abstract class ObservableObject : INotifyPropertyChanged
     }
 }
 
-/// <summary>One sensor row in a card's "All sensors" list.</summary>
-public sealed record SensorRow(string Name, string Value);
 
 
 /// <summary>One component card. Updated in place every second (no flicker, keeps expanded state).</summary>
@@ -38,7 +36,6 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
     private bool _typicalLimit, _isSelected;
     private Brush _statusBrush = Brushes.Gray;
     private HeatStatus _status;
-    private IReadOnlyList<SensorRow> _sensors = [];
 
     public string Title { get => _title; private set => Set(ref _title, value); }
     public string KindLabel { get => _kind; private set => Set(ref _kind, value); }
@@ -50,7 +47,6 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
     public bool TypicalLimit { get => _typicalLimit; private set => Set(ref _typicalLimit, value); }
     public string Metrics { get => _metrics; private set => Set(ref _metrics, value); }
     public string Note { get => _note; private set => Set(ref _note, value); }
-    public IReadOnlyList<SensorRow> Sensors { get => _sensors; private set => Set(ref _sensors, value); }
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
     // Simple view (task 08): friendly name, model as a subtitle, a headroom bar and one plain line.
@@ -121,14 +117,6 @@ public sealed class ComponentCardViewModel(string id) : ObservableObject
 
         UpdateSimple(s, c);
 
-        if (c is not null)
-        {
-            var rows = c.Sensors
-                .Where(x => x.Kind is not SensorKind.Other)
-                .OrderBy(x => x.Kind).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(x => new SensorRow(x.Name, Format.Sensor(x.Kind, x.Value))).ToList();
-            if (!rows.SequenceEqual(Sensors)) Sensors = rows;
-        }
     }
 
     // Task 10: one card for both views. Friendly name as the title, the model as a small grey subtitle (wrapped, never
@@ -419,6 +407,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         if (now - _lastHistoryFetch > (Range == HistoryRange.Hour ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1))) _ = LoadHistoryAsync();
         if (now - _lastEpisodeFetch > TimeSpan.FromSeconds(30)) _ = LoadEpisodesAsync();
         if (now - _lastStressFetch > TimeSpan.FromMinutes(1)) _ = LoadStressAsync();
+        if (DetailsOpen) RefreshDetails();
     }
 
     /// <summary>

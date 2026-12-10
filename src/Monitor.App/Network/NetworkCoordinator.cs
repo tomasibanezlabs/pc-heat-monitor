@@ -37,6 +37,7 @@ public sealed class NetworkCoordinator : IDisposable
         {
             _history = new NetworkHistory(historyPath ?? Path.Combine(AppInfo.UserDataFolder, "network.db"));
             _tracker.Seed(_history.Drops(DateTimeOffset.UtcNow.AddDays(-1)));
+            LastHour = _history.Minutes(DateTimeOffset.UtcNow.AddHours(-1));
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -50,6 +51,8 @@ public sealed class NetworkCoordinator : IDisposable
     public IReadOnlyList<double> RecentDown => _tracker.RecentDown;
     public IReadOnlyList<double> RecentUp => _tracker.RecentUp;
     public IReadOnlyList<Finding> Tips { get; private set; } = [];
+    /// <summary>The last hour of minutes from network.db (the Details pop-up's chart); refreshed once a minute.</summary>
+    public IReadOnlyList<NetworkMinute> LastHour { get; private set; } = [];
     public bool Enabled => _settings.Network.Enabled;
     public event Action? Changed;
 
@@ -126,7 +129,11 @@ public sealed class NetworkCoordinator : IDisposable
                 _history.SaveDrop(de);
                 Log.Info($"Network: back after {Math.Round(de.Length(now).TotalSeconds)} s");
             }
-            if (u.MinuteDone is { } m) _history.AddMinute(m);
+            if (u.MinuteDone is { } m)
+            {
+                _history.AddMinute(m);
+                LastHour = _history.Minutes(now.AddHours(-1));
+            }
             if (now - _lastMaintain > TimeSpan.FromHours(1))
             {
                 _history.Maintain(now);
