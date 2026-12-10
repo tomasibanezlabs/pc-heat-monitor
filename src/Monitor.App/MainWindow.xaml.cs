@@ -111,6 +111,11 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == System.Windows.Input.Key.Escape && AssistantHandlesEscape())
+        {
+            e.Handled = true;
+            return;
+        }
         base.OnPreviewKeyDown(e);
     }
 
@@ -190,6 +195,7 @@ public partial class MainWindow : Window
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
+        if (_askHooked) _vm.Assistant.Messages.CollectionChanged -= OnAskMessages;
         _vm.Detach();
         Loc.Instance.PropertyChanged -= OnLanguageChanged;
         DataContext = null;

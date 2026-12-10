@@ -88,7 +88,20 @@ public partial class App : Application
         // Synthetic render runs (--dev-pipe) start from empty alert and tip histories in a throw-away folder, so screenshots
         // never show this PC's past alerts or the program names in its tips.
         var scratch = devRender && e.Args.Contains("--dev-pipe")
-            ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-" + Environment.ProcessId) : null;
+            ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-" + Guid.NewGuid().ToString("N")) : null;
+        if (scratch is not null)
+        {
+            // The assistant's chat and key in render runs: a throw-away folder (never the user's chat or key).
+            Directory.CreateDirectory(scratch);
+            Assistant.AssistantPaths.Folder = scratch;
+        }
+        else if (devRender && e.Args.Contains("--dev-ask"))
+        {
+            // A render against the real service still never touches the user's chat or key.
+            var temp = Path.Combine(Path.GetTempPath(), "PcHeatMonitor-ask-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            Assistant.AssistantPaths.Folder = temp;
+        }
         AlertCenter = new Alerts.AlertCoordinator(_connection, Settings,
             new Alerts.AlertHistory(scratch is null ? null : Path.Combine(scratch, "alerts.json")), toasts);
         TipsCenter = new Tips.TipsCoordinator(_connection, Settings, new Tips.TipsHistory(scratch is null ? null : Path.Combine(scratch, "tips.json")));
@@ -112,6 +125,7 @@ public partial class App : Application
         toasts.ShowRequested += (_, component) => ShowDashboard(component);
         _tray = new TrayController(_connection, Settings);
         _tray.OpenRequested += ShowDashboard;
+        _tray.AskRequested += () => { ShowDashboard(null); _dashboard?.OpenAssistant(); };
         _tray.SettingsRequested += () => ShowDialog(new SettingsWindow());
         _tray.AboutRequested += () => ShowDialog(new AboutWindow());
         _tray.QuitRequested += Quit;
@@ -219,10 +233,37 @@ public partial class App : Application
                 {
                     try { Ui.WindowRenderer.SavePng(target, path, scale); }
                     catch (Exception ex) { Log.Warn($"Screenshot failed: {ex}"); }
-                    finally { Quit(); }
+                    // --dev-stay: keep running after the screenshot (own-cost measurements, task 12); the caller ends it.
+                    finally { if (!e.Args.Contains("--dev-stay")) Quit(); }
                 }
                 // --dev-details cpu|gpu|storage|memory|motherboard|network [--dev-details-advanced]: render the pop-up open
                 // (task 12), after a moment for its last-hour chart to load.
+                // --dev-ask ["question"] [--dev-ask-preview]: render with the assistant panel open (task 12); a question
+                // is answered offline. --dev-ask-preview turns Smarter answers on in memory with a placeholder key (in the
+                // throw-away folder) and shows "What will be sent" for the question instead. Nothing is ever sent.
+                var askAt = Array.IndexOf(e.Args, "--dev-ask");
+                if (askAt >= 0 && target is SettingsWindow sw)
+                {
+                    sw.ScrollToAssistant();
+                    Save();
+                    return;
+                }
+                if (askAt >= 0 && target is MainWindow ma)
+                {
+                    var q = askAt + 1 < e.Args.Length && !e.Args[askAt + 1].StartsWith("--", StringComparison.Ordinal) ? e.Args[askAt + 1] : null;
+                    var preview = e.Args.Contains("--dev-ask-preview");
+                    if (preview && Assistant.AssistantPaths.Folder != AppInfo.UserDataFolder)
+                    {
+                        Settings.Assistant.SmarterAnswers = true;
+                        new Assistant.KeyStore().Save("sk-ant-render-placeholder-0000");
+                        Assistant.AssistantEvents.Raise();
+                    }
+                    _ = ma.OpenAssistantForRender(q, preview);
+                    var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                    later.Tick += (_, _) => { later.Stop(); Save(); };
+                    later.Start();
+                    return;
+                }
                 var detailsAt = Array.IndexOf(e.Args, "--dev-details");
                 if (detailsAt >= 0 && detailsAt + 1 < e.Args.Length && target is MainWindow md)
                 {

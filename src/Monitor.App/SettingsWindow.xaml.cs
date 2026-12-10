@@ -33,6 +33,97 @@ public partial class SettingsWindow : Window
         LoadTipThresholds();
         LoadUnitsAndRetention();
         LoadNetwork();
+        LoadAssistant();
+    }
+
+    // ---------------- assistant (task 12) ----------------
+
+    private readonly Assistant.KeyStore _keys = new();
+
+    private void LoadAssistant()
+    {
+        _loading = true;
+        var a = Settings.Assistant;
+        AiEnabled.IsChecked = a.SmarterAnswers;
+        AiPrograms.IsChecked = a.IncludeProgramNames;
+        AiWeb.IsChecked = a.WebSearch;
+        AiModel.Items.Clear();
+        foreach (var m in Assistant.AssistantModels.All)
+            AiModel.Items.Add(new ComboBoxItem { Tag = m.Id, Content = Loc.T($"Settings.Assistant.Model.{m.Short}") });
+        AiModel.SelectedIndex = Math.Max(0, Array.FindIndex(Assistant.AssistantModels.All, m => m.Id == a.Model));
+        AiOptions.IsEnabled = a.SmarterAnswers;
+        RefreshAssistantTexts();
+        _loading = false;
+    }
+
+    private void RefreshAssistantTexts()
+    {
+        var key = _keys.HasKey ? _keys.Load() : null;
+        AiKeyStatus.Text = key is null ? Loc.T("Settings.Assistant.Key.None") : Loc.T("Settings.Assistant.Key.Stored", Assistant.KeyStore.Mask(key));
+        AiKeyStatus.Foreground = (System.Windows.Media.Brush)FindResource(key is null ? "Muted" : "Fine");
+        AiKeyRemove.Visibility = key is null ? Visibility.Collapsed : Visibility.Visible;
+        var m = Assistant.AssistantModels.All.FirstOrDefault(x => x.Id == Settings.Assistant.Model) ?? Assistant.AssistantModels.All[0];
+        AiCost.Text = Loc.T("Settings.Assistant.Cost", m.InputPerMTok.ToString("0.##", Loc.Instance.Culture), m.OutputPerMTok.ToString("0.##", Loc.Instance.Culture),
+            Assistant.AssistantModels.TypicalCents(m).ToString("0.##", Loc.Instance.Culture), Assistant.AssistantModels.PricesCheckedOn);
+    }
+
+    private void Ai_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var a = Settings.Assistant;
+        var wasOn = a.SmarterAnswers;
+        a.SmarterAnswers = AiEnabled.IsChecked == true;
+        a.IncludeProgramNames = AiPrograms.IsChecked == true;
+        a.WebSearch = AiWeb.IsChecked == true;
+        // Turned off and on again: show the exact payload again before the next first send.
+        if (!a.SmarterAnswers || !wasOn) a.FirstSendConfirmed = false;
+        AiOptions.IsEnabled = a.SmarterAnswers;
+        SaveAssistant();
+    }
+
+    private void AiModel_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AiModel.SelectedItem is not ComboBoxItem { Tag: string id }) return;
+        Settings.Assistant.Model = id;
+        SaveAssistant();
+    }
+
+    private void AiKeySave_Click(object sender, RoutedEventArgs e)
+    {
+        var key = AiKey.Password.Trim();
+        AiKey.Clear();
+        if (key.Length == 0) return;
+        _keys.Save(key);
+        Log.Info("Assistant: a key was stored (encrypted for this Windows user).");
+        RefreshAssistantTexts();
+        Assistant.AssistantEvents.Raise();
+    }
+
+    private void AiKeyRemove_Click(object sender, RoutedEventArgs e)
+    {
+        _keys.Remove();
+        Log.Info("Assistant: the key was removed.");
+        RefreshAssistantTexts();
+        Assistant.AssistantEvents.Raise();
+    }
+
+    private void AiConsole_Click(object sender, RoutedEventArgs e) => WebLinks.Open(WebLink.AnthropicKeys);
+
+    private void SaveAssistant()
+    {
+        Settings.Save();
+        RefreshAssistantTexts();
+        var a = Settings.Assistant;
+        Log.Info($"Assistant settings: smarter answers {(a.SmarterAnswers ? "on" : "off")}, model {a.Model}, program names {(a.IncludeProgramNames ? "on" : "off")}, web search {(a.WebSearch ? "on" : "off")}");
+        Assistant.AssistantEvents.Raise();
+    }
+
+    /// <summary>Development renders: bring Settings → Assistant to the top.</summary>
+    public void ScrollToAssistant()
+    {
+        UpdateLayout();
+        AssistantSection.BringIntoView(new Rect(0, 0, 1, 700));
+        UpdateLayout();
     }
 
     // ---------------- internet (task 11) ----------------

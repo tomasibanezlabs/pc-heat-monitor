@@ -5,7 +5,7 @@ using PcHeatMonitor.Core;
 namespace PcHeatMonitor.App.Ui;
 
 /// <summary>The only web pages the app links to (task 08). Opened in the default browser; the app itself never makes the request.</summary>
-public enum WebLink { Website, Faq, DriverFaq, SpeedTest }
+public enum WebLink { Website, Faq, DriverFaq, SpeedTest, AnthropicKeys }
 
 /// <summary>
 /// The app's hard-coded list of website links, built from <see cref="AppInfo.WebsiteUrl"/> and, for the speed test,
@@ -19,6 +19,8 @@ public static class WebLinks
     {
         // The speed test is the one page off our site (task 11): its address also comes from Directory.Build.props.
         if (link == WebLink.SpeedTest) return AppInfo.SpeedTestUrl;
+        // Task 12: where a user creates their own key for Smarter answers (hard-coded, like every link here).
+        if (link == WebLink.AnthropicKeys) return "https://platform.claude.com/settings/keys";
         var query = language == "es" ? "?lang=es" : "";
         var anchor = link switch
         {

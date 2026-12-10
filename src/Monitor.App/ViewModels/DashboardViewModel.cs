@@ -1,3 +1,4 @@
+using PcHeatMonitor.App.Assistant;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -203,6 +204,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         tips.History.Changed += RefreshTips;
         tips.TopAppsChanged += RefreshTopApps;
         Loc.Instance.PropertyChanged += OnLanguageChanged;
+        AssistantEvents.Changed += OnAssistantSettingsChanged;
         Refresh();
         RefreshAlerts();
         RefreshTips();
@@ -212,6 +214,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         Refresh(); RefreshAlerts(); RefreshTips(); RefreshTopApps(); RefreshNetwork(); _ = LoadEpisodesAsync(); _ = LoadStressAsync();
+        Raise(nameof(PrivacyLine));
     }
 
     /// <summary>The dashboard's notifications-off line: only when alerts are on, Windows blocks them, and it wasn't dismissed.</summary>
@@ -227,6 +230,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         _tips.TopAppsChanged -= RefreshTopApps;
         DetachNetwork();
         Loc.Instance.PropertyChanged -= OnLanguageChanged;
+        AssistantEvents.Changed -= OnAssistantSettingsChanged;
     }
 
     private bool _notificationsOff;

@@ -23,7 +23,7 @@ public sealed class TrayController : IDisposable
     private readonly MenuItem _pauseItem;
     private string? _iconKey;
 
-    public event Action? OpenRequested, SettingsRequested, AboutRequested, QuitRequested;
+    public event Action? OpenRequested, AskRequested, SettingsRequested, AboutRequested, QuitRequested;
 
     public TrayController(MonitorConnection connection, AppSettings settings)
     {
@@ -34,6 +34,7 @@ public sealed class TrayController : IDisposable
 
         var menu = new ContextMenu();
         menu.Items.Add(Item("Tray.Open", () => OpenRequested?.Invoke(), bold: true));
+        menu.Items.Add(Item("Tray.Ask", () => AskRequested?.Invoke()));
         menu.Items.Add(_pauseItem);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Tray.Settings", () => SettingsRequested?.Invoke()));

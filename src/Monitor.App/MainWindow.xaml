@@ -230,6 +230,152 @@
             </Setter>
         </Style>
 
+        <!-- Task 12: the round "Ask about your PC" button (bottom right of the dashboard). -->
+        <Style x:Key="AskFab" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Height="44" CornerRadius="22" Background="{StaticResource Accent}" Padding="14,0,18,0"
+                                BorderBrush="Transparent" BorderThickness="2">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.4" Color="Black" />
+                            </Border.Effect>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Speech bubble -->
+                                <Path Data="M3,4 C3,2.9 3.9,2 5,2 L17,2 C18.1,2 19,2.9 19,4 L19,12 C19,13.1 18.1,14 17,14 L9,14 L5,17.5 L5,14 C3.9,14 3,13.1 3,12 Z"
+                                      Stroke="#FF0B0D10" StrokeThickness="1.6" StrokeLineJoin="Round" Width="22" Height="20" Stretch="Uniform" Margin="0,0,8,0" />
+                                <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="#FF0B0D10" TextElement.FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.9" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Text}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Suggested-question chips. -->
+        <Style x:Key="ChipButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="14" Padding="11,5" Background="#0FFFFFFF" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <ContentPresenter TextElement.FontSize="12.5" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1F5AA9FF" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The question box: dark, rounded, accent border on focus. -->
+        <Style x:Key="AskInput" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="CaretBrush" Value="{StaticResource Text}" />
+            <Setter Property="Background" Value="#FF16181D" />
+            <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="AcceptsReturn" Value="False" />
+            <Setter Property="MaxLength" Value="500" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" CornerRadius="10" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalScrollBarVisibility="Auto" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- One chat bubble. Your question on the right; answers evidence first, then the range, then "What to do". -->
+        <DataTemplate x:Key="ChatMessageTemplate" DataType="{x:Type vm:ChatMessageViewModel}">
+            <Grid Margin="0,0,0,12">
+                <Border x:Name="UserBubble" HorizontalAlignment="Right" MaxWidth="290" CornerRadius="12,12,3,12" Padding="12,8" Background="#335AA9FF"
+                        Visibility="{Binding IsUser, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13.5" />
+                </Border>
+                <Border x:Name="AnswerBubble" CornerRadius="12,12,12,3" Padding="13,10" Background="#0DFFFFFF" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                        Visibility="{Binding IsAssistant, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource Warm}" Margin="0,0,0,6"
+                                   Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"
+                                   Visibility="{Binding HasHeadline, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13.5" LineHeight="19"
+                                   Visibility="{Binding HasText, Converter={StaticResource BoolVis}}" />
+                        <ItemsControl ItemsSource="{Binding Evidence}" Margin="0,6,0,0" Visibility="{Binding HasEvidence, Converter={StaticResource BoolVis}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,1">
+                                        <TextBlock Text="•" Foreground="{StaticResource Muted}" Margin="2,0,7,0" />
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource Text}"
+                                                   Typography.NumeralAlignment="Tabular" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Range}" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,6,0,0"
+                                   Visibility="{Binding HasRange, Converter={StaticResource BoolVis}}" />
+                        <Border Margin="0,8,0,0" Padding="10,7" CornerRadius="8" Background="#0AFFFFFF" Visibility="{Binding HasTodo, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <TextBlock Text="{l:Tr Ask.WhatToDo}" FontWeight="SemiBold" FontSize="12.5" Margin="0,0,8,2" />
+                                    <Border CornerRadius="9" Padding="7,1" Background="#1AFFFFFF" Visibility="{Binding HasSafety, Converter={StaticResource BoolVis}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" Fill="{Binding SafetyBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                            <TextBlock Text="{Binding SafetyWord}" FontSize="11" Foreground="{Binding SafetyBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Todo}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Notes}" Margin="0,6,0,0" Visibility="{Binding HasNotes, Converter={StaticResource BoolVis}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding Source}" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,8,0,0" Opacity="0.85"
+                                   Visibility="{Binding HasSource, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </DataTemplate>
+
         <!-- Details pop-up rows: name left, value right in tabular digits; an optional thin bar (load) in between. -->
         <DataTemplate x:Key="DetailRowTemplate" DataType="{x:Type vm:DetailRow}">
             <Grid Margin="0,3">
@@ -615,6 +761,10 @@
     </Window.Resources>
 
     <Grid>
+    <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
     <Grid x:Name="Page" Margin="28,22,28,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -1025,12 +1175,114 @@
             <!-- Task 08: help close by. Opens the website in the default browser (WebLinks). -->
             <Button DockPanel.Dock="Right" Content="{l:Tr Link.HelpFaq}" Style="{StaticResource LinkButton}" FontSize="12" Margin="16,0,0,0"
                     VerticalAlignment="Bottom" Click="HelpFaq_Click" />
-            <TextBlock Text="{l:Tr Privacy.Short}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PrivacyLine}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" />
         </DockPanel>
     </Grid>
 
+    <!-- Task 12: "Ask about your PC". Bottom right; hidden while the panel is open. -->
+    <Button x:Name="AskButton" Grid.Column="0" Style="{StaticResource AskFab}" Content="{l:Tr Ask.Button}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Margin="0,0,44,46" Click="AskButton_Click" ToolTip="{l:Tr Ask.Open}" AutomationProperties.Name="{l:Tr Ask.Open}"
+            Visibility="{Binding AssistantOpen, Converter={StaticResource InverseBoolVis}}" />
+
+    <!-- Task 12: the assistant side panel. It takes its own column, so the page (and its status line) moves left
+         instead of being covered. -->
+    <Border x:Name="AssistantPanel" Grid.Column="1" Width="380" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0"
+            Visibility="{Binding AssistantOpen, Converter={StaticResource BoolVis}}" DataContext="{Binding Assistant}"
+            KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{l:Tr Ask.Title}">
+        <DockPanel>
+            <!-- Header -->
+            <DockPanel DockPanel.Dock="Top" Margin="18,16,12,8">
+                <Button x:Name="AskClose" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Click="AskClose_Click"
+                        ToolTip="{l:Tr Ask.Close}" AutomationProperties.Name="{l:Tr Ask.Close}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" FontSize="12.5" Content="{l:Tr Ask.Clear}" Margin="0,0,10,0" Click="AskClear_Click"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolVis}}" VerticalAlignment="Center" />
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="{l:Tr Ask.Title}" FontSize="17" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <!-- Badge: offline (default) or AI on. -->
+                    <Border CornerRadius="10" Padding="8,2" Background="#1A4CC38A" VerticalAlignment="Center"
+                            Visibility="{Binding SmartOn, Converter={StaticResource InverseBoolVis}}" ToolTip="{l:Tr Ask.Badge.Offline.Tip}">
+                        <TextBlock Text="{l:Tr Ask.Badge.Offline}" FontSize="11" Foreground="{StaticResource Fine}" />
+                    </Border>
+                    <Border CornerRadius="10" Padding="8,2" Background="#265AA9FF" VerticalAlignment="Center"
+                            Visibility="{Binding SmartOn, Converter={StaticResource BoolVis}}" ToolTip="{l:Tr Ask.Badge.Ai.Tip}">
+                        <TextBlock Text="{l:Tr Ask.Badge.Ai}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                    </Border>
+                </WrapPanel>
+            </DockPanel>
+
+            <!-- Bottom: chips, the one-time confirmation, the question box, "What will be sent". -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="16,6,16,14">
+                <ItemsControl ItemsSource="{Binding Chips}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource ChipButton}" Content="{Binding Label}" Click="AskChip_Click" Tag="{Binding}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- First Smarter send: show exactly what will be sent, once, and ask. -->
+                <Border Margin="0,4,0,8" Padding="12,10" CornerRadius="10" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1"
+                        Visibility="{Binding Confirming, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="{l:Tr Ask.Confirm.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{l:Tr Ask.Confirm.Text}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,6" />
+                        <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <TextBox Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11"
+                                     Background="#FF16181D" Foreground="{StaticResource Text}" BorderThickness="0" Padding="6"
+                                     AutomationProperties.Name="{l:Tr Ask.Preview.Title}" />
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Style="{StaticResource GhostButton}" Content="{l:Tr Common.Cancel}" Margin="0,0,8,0" Click="AskCancel_Click" />
+                            <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr Ask.Confirm.Send}" Padding="12,6" FontSize="13" Click="AskConfirm_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{Binding BusyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="2,0,0,6"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" />
+                <DockPanel>
+                    <Button x:Name="AskSend" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr Ask.Send}" Margin="8,0,0,0"
+                            Padding="14,8" IsEnabled="{Binding CanSend}" Click="AskSend_Click" VerticalAlignment="Bottom" />
+                    <TextBox x:Name="AskInput" Style="{StaticResource AskInput}" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="AskInput_KeyDown" AutomationProperties.Name="{l:Tr Ask.Placeholder}" MaxHeight="96" />
+                </DockPanel>
+                <TextBlock Text="{l:Tr Ask.Placeholder}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="2,5,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding SmartOn, Converter={StaticResource InverseBoolVis}}" />
+                <!-- Only with Smarter answers: the exact payload, any time. -->
+                <StackPanel Visibility="{Binding SmartOn, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
+                    <ToggleButton Style="{StaticResource GhostToggle}" Content="{l:Tr Ask.Preview.Title}" HorizontalAlignment="Left"
+                                  IsChecked="{Binding ShowPreview}" />
+                    <ScrollViewer MaxHeight="220" Margin="0,6,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Visibility="{Binding ShowPreview, Converter={StaticResource BoolVis}}">
+                        <TextBox Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11"
+                                 Background="#FF16181D" Foreground="{StaticResource Text}" BorderThickness="0" Padding="6"
+                                 AutomationProperties.Name="{l:Tr Ask.Preview.Title}" />
+                    </ScrollViewer>
+                    <TextBlock Text="{l:Tr Ask.Ai.Note}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="2,6,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- The conversation -->
+            <ScrollViewer x:Name="AskScroll" Margin="16,4,8,0" Padding="0,0,8,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel>
+                    <Border Padding="14,12" CornerRadius="12" Background="#0AFFFFFF" Margin="0,0,0,12"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{l:Tr Ask.Welcome.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{l:Tr Ask.Welcome.Text}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Messages}" ItemTemplate="{StaticResource ChatMessageTemplate}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+
     <!-- Task 12: the Details pop-up. A centred modal over a dimmed page; ✕, Esc or a click outside closes it. -->
-    <Grid x:Name="DetailsLayer" Visibility="Collapsed">
+    <Grid x:Name="DetailsLayer" Grid.ColumnSpan="2" Visibility="Collapsed">
         <Border x:Name="DetailsScrim" Background="#B3080A0D" MouseLeftButtonDown="DetailsScrim_MouseDown" />
         <Border x:Name="DetailsDialog" Style="{StaticResource Card}" MaxWidth="640" Margin="24,28" VerticalAlignment="Center"
                 DataContext="{Binding Details}" RenderTransformOrigin="0.5,0.5" Focusable="True" FocusVisualStyle="{x:Null}"

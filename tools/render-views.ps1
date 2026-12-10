@@ -7,7 +7,11 @@ param([string]$Scenario = 'HealthyIdle', [string]$OutDir = 'docs\screenshots\09-
       # Task 11: the Internet card always shows a synthetic connection in renders (Good unless given here).
       [ValidateSet('Good', 'WeakWifi', 'InternetDown', 'Flapping', 'Ethernet', 'Offline')][string]$Network = 'Good', [switch]$InternetCheck,
       # Task 12: render with a part's Details pop-up open (cpu, gpu, storage, memory, motherboard, network); -Advanced opens its Advanced section.
-      [string]$Details = '', [switch]$Advanced)
+      [string]$Details = '', [switch]$Advanced,
+      # Task 12: render with the assistant panel open. -Ask '*' opens it empty (chips only); any other text is asked offline.
+      # -AskPreview shows "What will be sent" for that question (Smarter answers on in memory, placeholder key, nothing sent).
+      # -Window settings renders Settings instead (with -Ask, scrolled to Settings → Assistant).
+      [string]$Ask = '', [switch]$AskPreview, [string]$Window = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -31,6 +35,9 @@ try {
             if ($InternetCheck) { $args += '--dev-internet-check' }
             if ($Details) { $args += @('--dev-details', $Details) }
             if ($Advanced) { $args += '--dev-details-advanced' }
+            if ($Ask) { $args += '--dev-ask'; if ($Ask -ne '*') { $args += "`"$Ask`"" } }
+            if ($AskPreview) { $args += '--dev-ask-preview' }
+            if ($Window) { $args += @('--dev-window', $Window) }
             $p = Start-Process -FilePath $app -ArgumentList $args -PassThru
             if (-not $p.WaitForExit(($Wait + 40) * 1000)) { Stop-Process $p -Force; throw "Timed out rendering $file" }
             if (-not (Test-Path $file)) { throw "No image produced: $file (see the app log)" }
