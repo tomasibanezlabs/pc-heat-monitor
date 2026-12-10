@@ -64,7 +64,7 @@ public sealed class ReplayProviderTests : IDisposable
     public void Recordings_are_anonymised_by_default()
     {
         var text = File.ReadAllText(Record(SyntheticScenario.HealthyIdle, 1));
-        Assert.DoesNotContain("Synthetic 8-core CPU", text);
+        Assert.DoesNotContain("Synthetic 12-core CPU", text);
         Assert.Contains("\"Cpu 1\"", text);
     }
 

@@ -21,11 +21,11 @@ public enum SyntheticScenario
 
 /// <summary>
 /// Deterministic, scripted sensor values: the same scenario and time always give the same snapshot,
-/// so tests are repeatable. Values are realistic for a desktop (8-core CPU, 16 GB GPU, NVMe, 32 GB RAM).
+/// so tests are repeatable. Values are realistic for a desktop (12-core CPU, 16 GB GPU, NVMe, 32 GB RAM).
 /// </summary>
 public sealed class SyntheticProvider : ISensorProvider
 {
-    public const int CoreCount = 8;
+    public const int CoreCount = 12;   // ≥ 10 so the Details pop-up shows natural order (#2 before #10)
     public const double CpuTjMax = 95;          // e.g. Ryzen 7000/9000 run up to 95 °C by design
     public const double GpuSlowdown = 90;       // driver-reported slowdown temperature (typical NVIDIA value)
     public const double GpuHotspotLimit = 110;  // AMD junction / NVIDIA hotspot limit (typical)
@@ -197,7 +197,11 @@ public sealed class SyntheticProvider : ISensorProvider
         {
             cpu.Add(new($"/synthetic/cpu/0/load/{i + 1}", $"CPU Core #{i + 1}", SensorKind.Load, R(Clamp(s.CoreLoads[i], 0, 100)), SensorRole.CpuCoreLoad));
             cpu.Add(new($"/synthetic/cpu/0/clock/{i + 1}", $"Core #{i + 1}", SensorKind.Clock, R(s.CpuClock), SensorRole.CpuCoreClock));
+            // Like real Ryzen readings: an "(Effective)" duplicate per core (the Details pop-up puts these under Advanced).
+            cpu.Add(new($"/synthetic/cpu/0/clock/{CoreCount + i + 1}", $"Core #{i + 1} (Effective)", SensorKind.Clock,
+                R(s.CpuClock * Clamp(s.CoreLoads[i], 2, 100) / 100)));
         }
+        cpu.Add(new("/synthetic/cpu/0/voltage/0", "Core (SVI2 TFN)", SensorKind.Voltage, R(0.9 + s.CoreLoads.Average() / 400)));
 
         var gpu = new List<SensorReading>
         {
@@ -214,6 +218,10 @@ public sealed class SyntheticProvider : ISensorProvider
             new("/synthetic/gpu/0/fan/0", "GPU Fan", SensorKind.Fan, R(s.GpuFan), SensorRole.GpuFan),
             new("/synthetic/gpu/0/smalldata/0", "GPU Memory Used", SensorKind.SmallData, R(s.VramUsedMb), SensorRole.GpuVramUsed),
             new("/synthetic/gpu/0/smalldata/1", "GPU Memory Total", SensorKind.SmallData, VramTotalMb, SensorRole.GpuVramTotal),
+            // Windows' own engine names, as LibreHardwareMonitor reports them (Advanced in the pop-up).
+            new("/synthetic/gpu/0/load/1", "D3D 3D", SensorKind.Load, R(Clamp(s.GpuLoad, 0, 100))),
+            new("/synthetic/gpu/0/load/2", "D3D Copy", SensorKind.Load, R(Clamp(s.GpuLoad / 20, 0, 100))),
+            new("/synthetic/gpu/0/load/3", "D3D Video Decode", SensorKind.Load, 0),
         };
 
         var nvme = new List<SensorReading>
@@ -235,7 +243,7 @@ public sealed class SyntheticProvider : ISensorProvider
         [
             // A long model name (it wraps, like a real "… with Radeon Graphics") and a motherboard: five parts, so
             // screenshots show the card rows balanced and the big numbers lined up (task 10 follow-up).
-            new("/synthetic/cpu/0", "Synthetic 8-core CPU with built-in graphics", ComponentKind.Cpu, cpu),
+            new("/synthetic/cpu/0", "Synthetic 12-core CPU with built-in graphics", ComponentKind.Cpu, cpu),
             new("/synthetic/gpu/0", "Synthetic GPU 16 GB", ComponentKind.Gpu, gpu),
             new("/synthetic/nvme/0", "Synthetic NVMe SSD", ComponentKind.Storage, nvme),
             new("/synthetic/ram", "Memory", ComponentKind.Memory, ram),
