@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <Product>PC Heat Monitor</Product>
-    <Version>0.2.0-beta.10</Version>
+    <Version>0.2.0-beta.11</Version>
     <WebsiteUrl>https://pcheatmonitor.netlify.app</WebsiteUrl>
     <!-- "Run a speed test" on the Internet card (task 11): opened in the browser; the app runs no speed test itself. -->
     <SpeedTestUrl>https://speed.cloudflare.com/</SpeedTestUrl>

@@ -102,7 +102,25 @@ public partial class App : Application
             // A render against the real service still never touches the user's chat or key.
             var temp = Path.Combine(Path.GetTempPath(), "PcHeatMonitor-ask-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);
+            var real = Assistant.AssistantPaths.Folder;
             Assistant.AssistantPaths.Folder = temp;
+            // --dev-ask-real (task 15): the real check the user asked for. Sends the questions to the provider whose key
+            // the user stored (read in place, never copied or shown); Smarter answers is turned on in memory only, with
+            // program names off, and nothing is saved. The chat itself stays in the throw-away folder.
+            if (e.Args.Contains("--dev-ask-real"))
+            {
+                Assistant.AssistantPaths.KeyFolder = real;
+                var kind = Core.Assistant.AiProviders.All.FirstOrDefault(p => p.NeedsKey && Assistant.KeyStore.For(p.Kind).HasKey)?.Kind;
+                if (kind is { } k)
+                {
+                    Settings.Assistant.SmarterAnswers = true;
+                    Settings.Assistant.Provider = k;
+                    Settings.Assistant.FirstSendConfirmed = true;
+                    Settings.Assistant.IncludeProgramNames = false;
+                    Settings.Assistant.WebSearch = false;
+                    Log.Info($"Real check: asking {k} with the stored key (settings changed in memory only).");
+                }
+            }
         }
         AlertCenter = new Alerts.AlertCoordinator(_connection, Settings,
             new Alerts.AlertHistory(scratch is null ? null : Path.Combine(scratch, "alerts.json")), toasts);
@@ -113,13 +131,16 @@ public partial class App : Application
         // A render never reads the real connection (its Wi-Fi name is private): Good unless a scenario is given.
         var scenario = Core.Network.NetworkScenario.Good;
         if (netAt >= 0 && netAt + 1 < e.Args.Length) Enum.TryParse(e.Args[netAt + 1], true, out scenario);
-        Core.Network.INetworkProvider? netProvider = devRender
+        // The real check (--dev-ask-real, task 15) is about this PC, so it reads the real connection; the Wi-Fi name
+        // is still never sent (the anonymiser removes it) and the screenshot stays on this PC.
+        var realNetwork = devRender && e.Args.Contains("--dev-ask-real");
+        Core.Network.INetworkProvider? netProvider = devRender && !realNetwork
             ? new Core.Network.SyntheticNetworkProvider(scenario, DateTimeOffset.UtcNow, Settings.Network) : null;
         if (devRender && e.Args.Contains("--dev-internet-check")) Settings.Network = Settings.Network with { CheckInternet = true };
         if (netProvider is Core.Network.SyntheticNetworkProvider syn) syn.Settings = Settings.Network;
         NetworkCenter = new Network.NetworkCoordinator(Settings, netProvider,
             devRender ? ":memory:" : null);   // a render writes no history
-        NetworkCenter.Suspended = devRender;
+        NetworkCenter.Suspended = devRender && !realNetwork;
         AlertCenter.Network = NetworkCenter;
         // Screenshot/preview runs are separate short-lived copies of the app: they must not alert.
         AlertCenter.Suspended = devRender;
@@ -283,7 +304,13 @@ public partial class App : Application
                         new Assistant.KeyStore().Save("sk-ant-render-placeholder-0000");
                         Assistant.AssistantEvents.Raise();
                     }
-                    _ = ma.OpenAssistantForRender(q, preview, e.Args.Contains("--dev-ask-more"));
+                    var asking = ma.OpenAssistantForRender(q, preview, e.Args.Contains("--dev-ask-more"));
+                    if (e.Args.Contains("--dev-ask-real"))
+                    {
+                        // Real answers take seconds each: the screenshot waits for the last one.
+                        asking.ContinueWith(_ => Dispatcher.BeginInvoke(() => { ma.ScrollChatToEnd(); Save(); }), TaskScheduler.FromCurrentSynchronizationContext());
+                        return;
+                    }
                     var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                     // --dev-ask-select: the last answer selected, as after Ctrl+A (task 14).
                     later.Tick += (_, _) => { later.Stop(); if (e.Args.Contains("--dev-ask-select")) ma.SelectLastAnswerForRender(); Save(); };

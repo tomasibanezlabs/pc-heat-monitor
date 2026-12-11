@@ -12,7 +12,7 @@ param([string]$Scenario = 'HealthyIdle', [string]$OutDir = 'docs\screenshots\09-
       # -AskPreview shows "What will be sent" for that question (Smarter answers on in memory, placeholder key, nothing sent).
       # -Window settings renders Settings instead (with -Ask, scrolled to Settings → Assistant).
       # Task 13: 'q1|q2' asks both (a conversation); -AskMore opens the last answer's "More ▸".
-      [string]$Ask = '', [switch]$AskPreview, [switch]$AskMore, [switch]$AskSelect, [string]$Window = '',
+      [string]$Ask = '', [switch]$AskPreview, [switch]$AskMore, [switch]$AskSelect, [switch]$AskReal, [string]$Window = '',
       # Task 14: -Window connect -Connect 'Paste,Groq,invalid' renders one setup step; -ConnectAdvanced opens "Advanced".
       [string]$Connect = '', [switch]$ConnectAdvanced)
 
@@ -42,6 +42,8 @@ try {
             if ($AskPreview) { $args += '--dev-ask-preview' }
             if ($AskMore) { $args += '--dev-ask-more' }
             if ($AskSelect) { $args += '--dev-ask-select' }
+            # Real check (task 15): asks the provider whose key the user stored. Only when asked for explicitly.
+            if ($AskReal) { $args += '--dev-ask-real' }
             if ($Window) { $args += @('--dev-window', $Window) }
             if ($Connect) { $args += @('--dev-connect', $Connect) }
             if ($ConnectAdvanced) { $args += '--dev-connect-advanced' }

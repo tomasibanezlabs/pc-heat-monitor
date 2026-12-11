@@ -47,6 +47,12 @@ public sealed class AssistantSettings
 public static class AssistantPaths
 {
     public static string Folder { get; set; } = AppInfo.UserDataFolder;
+
+    /// <summary>
+    /// Where keys are read from when it differs from <see cref="Folder"/>: only the explicit real-check render
+    /// (--dev-ask-real, task 15), whose chat stays in a throw-away folder while the user's stored key is used in place.
+    /// </summary>
+    public static string? KeyFolder { get; set; }
 }
 
 /// <summary>Settings → Assistant changed (Smarter on/off, key saved/removed): the panel badge and the footer follow.</summary>
@@ -66,7 +72,7 @@ public sealed class KeyStore(string? path = null)
 
     /// <summary>One key file per provider (task 14). Claude keeps beta.8/9's file name, so a stored key still works.</summary>
     public static KeyStore For(AiProvider p) =>
-        new(Path.Combine(AssistantPaths.Folder, p == AiProvider.Claude ? "assistant-key.bin" : $"assistant-key-{p.ToString().ToLowerInvariant()}.bin"));
+        new(Path.Combine(AssistantPaths.KeyFolder ?? AssistantPaths.Folder, p == AiProvider.Claude ? "assistant-key.bin" : $"assistant-key-{p.ToString().ToLowerInvariant()}.bin"));
 
     // Not a secret: it only ties the blob to this app, so another program using plain DPAPI can't read it by accident.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("PcHeatMonitor.Assistant.v1");

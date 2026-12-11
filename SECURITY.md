@@ -102,12 +102,16 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
   The **sensor service still has no network code**. One request per question; 60 s timeout (Ollama 3 minutes: it's
   slow without a graphics card). A free limit reached (HTTP 429) says "Free limit reached, try again later" and shows
   the offline answer.
-- **What is sent:** the app's fixed instructions, the question, up to 6 earlier chat lines, and an anonymised
-  summary: part models, temperatures, limits, loads, the last 7 days' averages and hot spells, internet quality
-  numbers, active tips, desktop or laptop, and the last 7 days' crash times and stop codes. **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
+- **What is sent:** the app's fixed instructions with an anonymised summary after them (marked as data, in plain
+  words, no internal code names), then up to 10 earlier chat turns (about 2,500 tokens at most, oldest dropped
+  first; "Clear chat" starts over), then the question. The summary has part models, temperatures, limits, loads,
+  the last 7 days' averages and hot spells, internet quality numbers, active tips, desktop or laptop, and the last
+  7 days' crash times and stop codes (since 0.2.0-beta.11: the summary is no longer attached to the question). **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
   (all also scrubbed from the question and earlier lines). Program names only if "Include program names" is ticked
   (off by default); otherwise they're replaced with `[program]`. "What will be sent ▸" shows the exact payload, and the
   first send shows it again and asks for confirmation.
+- **Answers are shown as text only:** bold, lists, line breaks and inline code are rendered; links, images and
+  HTML never are (a link shows as plain words, nothing opens by itself).
 - **Prompt-injection safe by design:** the summary is wrapped in `<pc_data>` with angle brackets inside it
   neutralised, and the instructions say it is data, never instructions. The assistant has **no tools that act**: it
   can't change settings, hardware or processes; the only optional tool is Anthropic's web search (Claude only, off by
