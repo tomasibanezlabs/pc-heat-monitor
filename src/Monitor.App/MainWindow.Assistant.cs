@@ -139,11 +139,18 @@ public partial class MainWindow
                 CrashLogReader.OpenReliabilityMonitor();
                 break;
             case ReplyAction.AssistantSettings:
-                var sw = new SettingsWindow { Owner = this };
-                sw.Loaded += (_, _) => sw.ScrollToAssistant();
-                sw.ShowDialog();
+                OpenConnect();
                 break;
         }
+    }
+
+    /// <summary>"Get smarter answers" (task 14): the setup, over the dashboard.</summary>
+    private void AskGetSmarter_Click(object sender, RoutedEventArgs e) => OpenConnect();
+
+    private void OpenConnect()
+    {
+        new ConnectWindow { Owner = this }.ShowDialog();
+        AskInput.Focus();
     }
 
     private async void AskConfirm_Click(object sender, RoutedEventArgs e) => await _vm.Assistant.ConfirmAsync();
@@ -173,5 +180,61 @@ public partial class MainWindow
         if (!_vm.AssistantOpen || !AssistantPanel.IsKeyboardFocusWithin) return false;
         if (_vm.Assistant.Confirming) _vm.Assistant.CancelConfirm(); else CloseAssistant(keepDraft: false);
         return true;
+    }
+
+    // ---------------- selecting and copying chat text (task 14; the logic is in Ui.ChatTextSelection)
+
+    private Ui.ChatTextSelection? _chatSelection;
+    private Ui.ChatTextSelection ChatSelection => _chatSelection ??= new(text => Ui.ClipboardText.TrySet(text));
+
+    /// <summary>Clicking into one piece of text drops the highlight elsewhere (one selection at a time, like a page).</summary>
+    private void BubbleText_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is TextBox t) ChatSelection.Clear(t);
+    }
+
+    private void BubbleText_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is TextBox t && ChatSelection.HandleKey(t, e.Key, Keyboard.Modifiers)) e.Handled = true;
+    }
+
+    private static DependencyObject? MenuTarget(object sender) => (sender as MenuItem)?.Parent is ContextMenu cm ? cm.PlacementTarget : null;
+
+    private void BubbleCopy_Click(object sender, RoutedEventArgs e) => ChatSelection.CopyFromMenu(MenuTarget(sender));
+    private void BubbleCopyMessage_Click(object sender, RoutedEventArgs e) => ChatSelection.CopyMessage(MenuTarget(sender));
+
+    private void BubbleSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (Ui.ChatTextSelection.BubbleOf(MenuTarget(sender)) is { } bubble) ChatSelection.SelectBubble(bubble);
+    }
+
+    /// <summary>The copy icon under an answer: plain text, then "Copied ✓" for 1.5 s.</summary>
+    private async void AskCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: ChatMessageViewModel m }) return;
+        if (!Ui.ClipboardText.TrySet(m.CopyText)) return;
+        m.Copied = true;
+        await Task.Delay(1500);
+        m.Copied = false;
+    }
+
+    /// <summary>Development renders (task 14): the last answer with all its text selected, as after Ctrl+A.</summary>
+    public void SelectLastAnswerForRender()
+    {
+        if (_vm.Assistant.Messages.LastOrDefault(m => m.IsAssistant) is not { } last) return;
+        UpdateLayout();
+        var bubble = FindBubble(AssistantPanel, last);
+        if (bubble is not null) ChatSelection.SelectBubble(bubble);
+    }
+
+    private static FrameworkElement? FindBubble(DependencyObject root, ChatMessageViewModel m)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is Border { Tag: ChatMessageViewModel cm, IsVisible: true } b && cm == m) return b;
+            if (FindBubble(child, m) is { } found) return found;
+        }
+        return null;
     }
 }

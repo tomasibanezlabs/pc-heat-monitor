@@ -410,11 +410,55 @@
             </Setter>
         </Style>
 
+        <!-- Task 14: chat text is selectable. Right-click: Copy, Copy message, Select all (one menu per box). -->
+        <ContextMenu x:Key="BubbleMenu" x:Shared="False">
+            <MenuItem Header="{l:Tr Ask.Copy}" Click="BubbleCopy_Click" InputGestureText="Ctrl+C" />
+            <MenuItem Header="{l:Tr Ask.CopyMessage}" Click="BubbleCopyMessage_Click" />
+            <MenuItem Header="{l:Tr Ask.SelectAll}" Click="BubbleSelectAll_Click" InputGestureText="Ctrl+A" />
+        </ContextMenu>
+
+        <!-- Read-only, borderless, transparent text that looks exactly like a TextBlock but can be selected. No scroll
+             viewer inside (a plain decorator), so the mouse wheel still scrolls the conversation. -->
+        <Style x:Key="BubbleText" TargetType="TextBox">
+            <Style.Resources>
+                <!-- "Select all" highlights every piece of the bubble, also those without focus: same accent, not grey. -->
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource AccentColor}" />
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource TextColor}" />
+            </Style.Resources>
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="IsUndoEnabled" Value="False" />
+            <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="-2,0" />
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Accent}" />
+            <Setter Property="SelectionOpacity" Value="0.45" />
+            <Setter Property="Cursor" Value="IBeam" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="ContextMenu" Value="{StaticResource BubbleMenu}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            <EventSetter Event="PreviewKeyDown" Handler="BubbleText_PreviewKeyDown" />
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="BubbleText_PreviewMouseDown" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}">
+                            <Decorator x:Name="PART_ContentHost" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- A bullet line in an answer. -->
         <DataTemplate x:Key="BulletTemplate">
             <DockPanel Margin="0,1">
                 <TextBlock Text="•" Foreground="{StaticResource Muted}" Margin="1,0,6,0" />
-                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12.5" Typography.NumeralAlignment="Tabular" />
+                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Mode=OneWay}" FontSize="12.5" Foreground="{StaticResource Text}" />
             </DockPanel>
         </DataTemplate>
 
@@ -433,24 +477,27 @@
         <DataTemplate x:Key="ChatMessageTemplate" DataType="{x:Type vm:ChatMessageViewModel}">
             <Grid Margin="0,0,0,10">
                 <StackPanel HorizontalAlignment="Right" MaxWidth="250" Visibility="{Binding IsUser, Converter={StaticResource BoolVis}}">
-                    <Border CornerRadius="14,14,4,14" Padding="11,7" Background="{StaticResource Accent}" HorizontalAlignment="Right">
-                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" Foreground="#FF0B0D10" />
+                    <Border CornerRadius="14,14,4,14" Padding="11,7" Background="{StaticResource Accent}" HorizontalAlignment="Right"
+                            Tag="{Binding}" ContextMenu="{StaticResource BubbleMenu}">
+                        <TextBox Style="{StaticResource BubbleText}" Text="{Binding Text, Mode=OneWay}" FontSize="13" Foreground="#FF0B0D10"
+                                 SelectionBrush="#FF0B0D10" SelectionOpacity="0.3" />
                     </Border>
                     <TextBlock Text="{Binding Meta}" FontSize="10.5" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" Margin="0,3,4,0" Opacity="0.8" />
                 </StackPanel>
 
-                <DockPanel HorizontalAlignment="Left" Visibility="{Binding IsAssistant, Converter={StaticResource BoolVis}}">
+                <DockPanel x:Name="AnswerArea" HorizontalAlignment="Left" Visibility="{Binding IsAssistant, Converter={StaticResource BoolVis}}" Background="Transparent">
                     <Image DockPanel.Dock="Left" Source="pack://application:,,,/PcHeatMonitor;component/Assets/mascot-64.png" Width="24" Height="24"
                            VerticalAlignment="Top" Margin="0,2,7,0" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel MaxWidth="266">
-                        <Border CornerRadius="4,14,14,14" Padding="11,8" Background="#FF272B33">
+                        <Border x:Name="AnswerBubble" CornerRadius="4,14,14,14" Padding="11,8" Background="#FF272B33" Tag="{Binding}"
+                                ContextMenu="{StaticResource BubbleMenu}">
                             <StackPanel>
-                                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Warm}" Margin="0,0,0,5"
-                                           Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
-                                <TextBlock Text="{Binding Headline}" TextWrapping="Wrap" FontSize="13.5" FontWeight="SemiBold" LineHeight="18"
-                                           Visibility="{Binding HasHeadline, Converter={StaticResource BoolVis}}" />
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13" LineHeight="18"
-                                           Visibility="{Binding HasText, Converter={StaticResource BoolVis}}" />
+                                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Error, Mode=OneWay}" FontSize="12" Foreground="{StaticResource Warm}" Margin="-2,0,-2,5"
+                                         Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
+                                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Headline, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" TextBlock.LineHeight="18"
+                                         Foreground="{StaticResource Text}" Visibility="{Binding HasHeadline, Converter={StaticResource BoolVis}}" />
+                                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Text, Mode=OneWay}" FontSize="13" TextBlock.LineHeight="18"
+                                         Foreground="{StaticResource Text}" Visibility="{Binding HasText, Converter={StaticResource BoolVis}}" />
                                 <WrapPanel Margin="0,6,0,1" Visibility="{Binding BulletsAreAdvice, Converter={StaticResource BoolVis}}">
                                     <TextBlock Text="{l:Tr Ask.Advice.Label}" FontSize="11.5" Foreground="{StaticResource Muted}" FontStyle="Italic" Margin="0,0,6,2"
                                                VerticalAlignment="Center" />
@@ -469,12 +516,12 @@
                                     </Grid>
                                 </ToggleButton>
                                 <StackPanel Visibility="{Binding ShowMore, Converter={StaticResource BoolVis}}">
-                                    <TextBlock Text="{Binding MoreText}" TextWrapping="Wrap" FontSize="13" LineHeight="18" Margin="0,6,0,0"
-                                               Visibility="{Binding HasMoreText, Converter={StaticResource BoolVis}}" />
+                                    <TextBox Style="{StaticResource BubbleText}" Text="{Binding MoreText, Mode=OneWay}" FontSize="13" TextBlock.LineHeight="18" Margin="-2,6,-2,0"
+                                             Foreground="{StaticResource Text}" Visibility="{Binding HasMoreText, Converter={StaticResource BoolVis}}" />
                                     <ItemsControl ItemsSource="{Binding MoreEvidence}" ItemTemplate="{StaticResource BulletTemplate}" Margin="0,6,0,0" Focusable="False"
                                                   Visibility="{Binding HasMoreEvidence, Converter={StaticResource BoolVis}}" />
-                                    <TextBlock Text="{Binding Range}" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,6,0,0"
-                                               Visibility="{Binding HasRange, Converter={StaticResource BoolVis}}" />
+                                    <TextBox Style="{StaticResource BubbleText}" Text="{Binding Range, Mode=OneWay}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="-2,6,-2,0"
+                                             Visibility="{Binding HasRange, Converter={StaticResource BoolVis}}" />
                                     <Border Margin="0,7,0,0" Padding="9,6" CornerRadius="8" Background="#0DFFFFFF" Visibility="{Binding HasTodo, Converter={StaticResource BoolVis}}">
                                         <StackPanel>
                                             <WrapPanel>
@@ -482,13 +529,14 @@
                                                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SafetyChipTemplate}"
                                                                   Visibility="{Binding HasSafety, Converter={StaticResource BoolVis}}" />
                                             </WrapPanel>
-                                            <TextBlock Text="{Binding Todo}" TextWrapping="Wrap" FontSize="12.5" Margin="0,2,0,0" />
+                                            <TextBox Style="{StaticResource BubbleText}" Text="{Binding Todo, Mode=OneWay}" FontSize="12.5" Margin="-2,2,-2,0"
+                                                     Foreground="{StaticResource Text}" />
                                         </StackPanel>
                                     </Border>
                                     <ItemsControl ItemsSource="{Binding Notes}" Margin="0,6,0,0" Focusable="False" Visibility="{Binding HasNotes, Converter={StaticResource BoolVis}}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+                                                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Mode=OneWay}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="-2,2,-2,0" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -510,12 +558,22 @@
                                         <TextBlock Text="{l:Tr Ask.Advice.Label}" FontSize="11.5" Foreground="{StaticResource Muted}" FontStyle="Italic" Margin="0,0,0,2" />
                                         <ItemsControl ItemsSource="{Binding Advice}" ItemTemplate="{StaticResource BulletTemplate}" Focusable="False" />
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Source}" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,7,0,0" Opacity="0.85" TextWrapping="Wrap"
-                                               Visibility="{Binding HasSource, Converter={StaticResource BoolVis}}" />
+                                    <TextBox Style="{StaticResource BubbleText}" Text="{Binding Source, Mode=OneWay}" FontSize="11" Foreground="{StaticResource Muted}" Margin="-2,7,-2,0" Opacity="0.85"
+                                             Visibility="{Binding HasSource, Converter={StaticResource BoolVis}}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="{Binding Meta}" FontSize="10.5" Foreground="{StaticResource Muted}" Margin="4,3,0,0" Opacity="0.8" />
+                        <!-- Time, and a copy icon at the bottom right that shows on hover (or keyboard focus): "Copied ✓" for 1.5 s. -->
+                        <DockPanel Margin="4,2,0,0">
+                            <Grid DockPanel.Dock="Right">
+                                <Button x:Name="CopyAnswer" Style="{StaticResource GlyphButton}" Content="&#xE8C8;" Width="24" Height="20" FontSize="12" Padding="0"
+                                        Click="AskCopy_Click" Tag="{Binding}" ToolTip="{l:Tr Ask.CopyMessage}" AutomationProperties.Name="{l:Tr Ask.CopyMessage}"
+                                        Opacity="0" />
+                                <TextBlock Text="{l:Tr Ask.Copied}" FontSize="10.5" Foreground="{StaticResource Fine}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                           Visibility="{Binding Copied, Converter={StaticResource BoolVis}}" />
+                            </Grid>
+                            <TextBlock Text="{Binding Meta}" FontSize="10.5" Foreground="{StaticResource Muted}" Opacity="0.8" VerticalAlignment="Center" />
+                        </DockPanel>
                     </StackPanel>
                 </DockPanel>
 
@@ -534,6 +592,15 @@
                 </DockPanel>
             </Grid>
             <DataTemplate.Triggers>
+                <Trigger SourceName="AnswerArea" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="CopyAnswer" Property="Opacity" Value="1" />
+                </Trigger>
+                <Trigger SourceName="CopyAnswer" Property="IsKeyboardFocused" Value="True">
+                    <Setter TargetName="CopyAnswer" Property="Opacity" Value="1" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Copied}" Value="True">
+                    <Setter TargetName="CopyAnswer" Property="Visibility" Value="Hidden" />
+                </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsTyping}" Value="True" />
@@ -1403,9 +1470,9 @@
                                     <TextBlock Text="{l:Tr Ask.Badge.Offline}" FontSize="11.5" Foreground="{StaticResource Muted}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,1,0,0" Visibility="{Binding SmartOn, Converter={StaticResource BoolVis}}"
-                                            ToolTip="{l:Tr Ask.Badge.Ai.Tip}">
+                                            ToolTip="{Binding BadgeTip}">
                                     <Ellipse Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                    <TextBlock Text="{l:Tr Ask.Badge.Ai}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                                    <TextBlock Text="{Binding BadgeText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                                 </StackPanel>
                             </StackPanel>
                         </DockPanel>
@@ -1447,7 +1514,7 @@
                     <Border Grid.Row="3" Margin="12,8,12,0" Padding="11,9" CornerRadius="10" Background="#1F5AA9FF" BorderBrush="{StaticResource Accent}" BorderThickness="1"
                             Visibility="{Binding Confirming, Converter={StaticResource BoolVis}}">
                         <StackPanel>
-                            <TextBlock Text="{l:Tr Ask.Confirm.Title}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ConfirmTitle}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
                             <TextBlock Text="{l:Tr Ask.Confirm.Text}" FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,3,0,5" />
                             <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <TextBox Text="{Binding PreviewText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="10.5"
@@ -1456,7 +1523,7 @@
                             </ScrollViewer>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,7,0,0">
                                 <Button Style="{StaticResource GhostButton}" Content="{l:Tr Common.Cancel}" Margin="0,0,8,0" Click="AskCancel_Click" />
-                                <Button Style="{StaticResource PrimaryButton}" Content="{l:Tr Ask.Confirm.Send}" Padding="12,6" FontSize="13" Click="AskConfirm_Click" />
+                                <Button Style="{StaticResource PrimaryButton}" Content="{Binding ConfirmSend}" Padding="12,6" FontSize="13" Click="AskConfirm_Click" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -1486,8 +1553,12 @@
                                 IsEnabled="{Binding CanSend}" Click="AskSend_Click" ToolTip="{l:Tr Ask.Send}" AutomationProperties.Name="{l:Tr Ask.Send}" />
                     </Grid>
 
-                    <!-- Only with Smarter answers: the exact payload, any time. -->
-                    <StackPanel Grid.Row="5" Margin="12,0,12,10" Visibility="{Binding SmartOn, Converter={StaticResource BoolVis}}">
+                    <!-- Offline: one quiet link to the setup (task 14). -->
+                    <Button Grid.Row="5" Style="{StaticResource LinkButton}" Content="{l:Tr Ask.GetSmarter}" FontSize="12" HorizontalAlignment="Left"
+                            Margin="14,0,12,10" Click="AskGetSmarter_Click" Visibility="{Binding SmartOn, Converter={StaticResource InverseBoolVis}}" />
+
+                    <!-- Only with Smarter answers in the cloud: the exact payload, any time (the AI on this PC sends nothing). -->
+                    <StackPanel Grid.Row="5" Margin="12,0,12,10" Visibility="{Binding SmartCloud, Converter={StaticResource BoolVis}}">
                         <ToggleButton Style="{StaticResource GhostToggle}" Content="{l:Tr Ask.Preview.Title}" HorizontalAlignment="Left" FontSize="12"
                                       IsChecked="{Binding ShowPreview}" />
                         <StackPanel Visibility="{Binding ShowPreview, Converter={StaticResource BoolVis}}">
@@ -1496,7 +1567,7 @@
                                          Background="#FF16181D" Foreground="{StaticResource Text}" BorderThickness="0" Padding="6"
                                          AutomationProperties.Name="{l:Tr Ask.Preview.Title}" />
                             </ScrollViewer>
-                            <TextBlock Text="{l:Tr Ask.Ai.Note}" FontSize="11" Foreground="{StaticResource Muted}" Margin="2,5,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding AiNote}" FontSize="11" Foreground="{StaticResource Muted}" Margin="2,5,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
