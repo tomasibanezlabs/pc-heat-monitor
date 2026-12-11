@@ -174,6 +174,13 @@ public partial class MainWindow
         if (more && _vm.Assistant.Messages.LastOrDefault(m => m.HasMore) is { } last) last.ShowMore = true;
     }
 
+    /// <summary>Development renders: the newest message in view.</summary>
+    public void ScrollChatToEnd()
+    {
+        UpdateLayout();
+        AskScroll.ScrollToEnd();
+    }
+
     /// <summary>Esc in the chat closes it (the Details pop-up, when open, takes Esc first).</summary>
     private bool AssistantHandlesEscape()
     {
@@ -190,12 +197,12 @@ public partial class MainWindow
     /// <summary>Clicking into one piece of text drops the highlight elsewhere (one selection at a time, like a page).</summary>
     private void BubbleText_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is TextBox t) ChatSelection.Clear(t);
+        if (sender is System.Windows.Controls.Primitives.TextBoxBase t) ChatSelection.Clear(t);
     }
 
     private void BubbleText_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is TextBox t && ChatSelection.HandleKey(t, e.Key, Keyboard.Modifiers)) e.Handled = true;
+        if (sender is System.Windows.Controls.Primitives.TextBoxBase t && ChatSelection.HandleKey(t, e.Key, Keyboard.Modifiers)) e.Handled = true;
     }
 
     private static DependencyObject? MenuTarget(object sender) => (sender as MenuItem)?.Parent is ContextMenu cm ? cm.PlacementTarget : null;

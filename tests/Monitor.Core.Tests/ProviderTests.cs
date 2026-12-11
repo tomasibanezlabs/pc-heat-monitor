@@ -18,6 +18,7 @@ namespace PcHeatMonitor.Tests;
 /// selecting / copying chat text. No test calls a real service: HTTP goes to <see cref="FakeHttp"/>, Connect uses
 /// <see cref="FakeProvider"/>.
 /// </summary>
+[Collection("WPF windows")]
 public class ProviderTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

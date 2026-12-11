@@ -454,6 +454,44 @@
             </Setter>
         </Style>
 
+        <!-- Task 15: an AI answer with its safe markdown (bold, lists, code), read-only and selectable like BubbleText. -->
+        <Style x:Key="BubbleRich" TargetType="RichTextBox">
+            <Style.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource AccentColor}" />
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource TextColor}" />
+            </Style.Resources>
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="IsDocumentEnabled" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="IsUndoEnabled" Value="False" />
+            <Setter Property="IsInactiveSelectionHighlightEnabled" Value="True" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="-2,0" />
+            <Setter Property="MaxWidth" Value="248" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Accent}" />
+            <Setter Property="SelectionOpacity" Value="0.45" />
+            <Setter Property="Cursor" Value="IBeam" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="ContextMenu" Value="{StaticResource BubbleMenu}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding PlainText}" />
+            <EventSetter Event="PreviewKeyDown" Handler="BubbleText_PreviewKeyDown" />
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="BubbleText_PreviewMouseDown" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RichTextBox">
+                        <Border Background="{TemplateBinding Background}">
+                            <Decorator x:Name="PART_ContentHost" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- A bullet line in an answer. -->
         <DataTemplate x:Key="BulletTemplate">
             <DockPanel Margin="0,1">
@@ -496,8 +534,8 @@
                                          Visibility="{Binding HasError, Converter={StaticResource BoolVis}}" />
                                 <TextBox Style="{StaticResource BubbleText}" Text="{Binding Headline, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" TextBlock.LineHeight="18"
                                          Foreground="{StaticResource Text}" Visibility="{Binding HasHeadline, Converter={StaticResource BoolVis}}" />
-                                <TextBox Style="{StaticResource BubbleText}" Text="{Binding Text, Mode=OneWay}" FontSize="13" TextBlock.LineHeight="18"
-                                         Foreground="{StaticResource Text}" Visibility="{Binding HasText, Converter={StaticResource BoolVis}}" />
+                                <RichTextBox Style="{StaticResource BubbleRich}" ui:MarkdownText.Markdown="{Binding Text, Mode=OneWay}"
+                                             Visibility="{Binding HasText, Converter={StaticResource BoolVis}}" />
                                 <WrapPanel Margin="0,6,0,1" Visibility="{Binding BulletsAreAdvice, Converter={StaticResource BoolVis}}">
                                     <TextBlock Text="{l:Tr Ask.Advice.Label}" FontSize="11.5" Foreground="{StaticResource Muted}" FontStyle="Italic" Margin="0,0,6,2"
                                                VerticalAlignment="Center" />
@@ -516,8 +554,8 @@
                                     </Grid>
                                 </ToggleButton>
                                 <StackPanel Visibility="{Binding ShowMore, Converter={StaticResource BoolVis}}">
-                                    <TextBox Style="{StaticResource BubbleText}" Text="{Binding MoreText, Mode=OneWay}" FontSize="13" TextBlock.LineHeight="18" Margin="-2,6,-2,0"
-                                             Foreground="{StaticResource Text}" Visibility="{Binding HasMoreText, Converter={StaticResource BoolVis}}" />
+                                    <RichTextBox Style="{StaticResource BubbleRich}" ui:MarkdownText.Markdown="{Binding MoreText, Mode=OneWay}" Margin="-2,6,-2,0"
+                                                 Visibility="{Binding HasMoreText, Converter={StaticResource BoolVis}}" />
                                     <ItemsControl ItemsSource="{Binding MoreEvidence}" ItemTemplate="{StaticResource BulletTemplate}" Margin="0,6,0,0" Focusable="False"
                                                   Visibility="{Binding HasMoreEvidence, Converter={StaticResource BoolVis}}" />
                                     <TextBox Style="{StaticResource BubbleText}" Text="{Binding Range, Mode=OneWay}" FontSize="11.5" Foreground="{StaticResource Muted}" Margin="-2,6,-2,0"
