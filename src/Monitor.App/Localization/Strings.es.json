@@ -811,5 +811,13 @@
   "Ask.Gen.Overclock.Title": "El overclock puede funcionar, pero suma calor y riesgo; empezá por el margen que tiene esta PC.",
   "Ask.Gen.Overclock.1": "Solo si con carga completa la temperatura queda bien por debajo del límite; probá la estabilidad después de cada paso.",
   "Ask.Gen.Overclock.2": "Activar XMP/EXPO para la memoria es el paso más seguro: la hace funcionar a su velocidad nominal.",
-  "Ask.Gen.Overclock.3": "El undervolt baja el calor; si aparecen cuelgues o pantallas azules, volvé un paso atrás."
+  "Ask.Gen.Overclock.3": "El undervolt baja el calor; si aparecen cuelgues o pantallas azules, volvé un paso atrás.",
+  "Ask.Name": "PC Heat Monitor",
+  "Ask.More": "Más ▸",
+  "Ask.Less": "Menos ▴",
+  "Ask.Minimize": "Minimizar (guarda lo que escribiste)",
+  "Ask.InputHint": "Preguntá sobre tu PC…",
+  "Ask.Meta.Offline": "Sin conexión",
+  "Ask.Meta.Smart": "IA",
+  "Ask.Chip.Crashes": "¿Por qué se colgó la PC?"
 }

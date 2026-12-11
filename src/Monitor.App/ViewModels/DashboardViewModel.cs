@@ -356,6 +356,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public void Refresh()
     {
+        UpdateAskDot(_connection.Latest?.OpenEpisodes.Count > 0, DateTimeOffset.Now);
         Banner = _connection.State switch
         {
             ConnectionState.Connected => Banner.None,

@@ -24,6 +24,9 @@
     <!-- Window icons (title bar, taskbar) and the logo in About / Welcome. -->
     <Resource Include="..\..\assets\brand\app.ico" Link="Assets\app.ico" />
     <Resource Include="..\..\assets\brand\icon-128.png" Link="Assets\logo-128.png" />
+    <!-- Task 13: the chat mascot (button, chat header, answer bubbles). -->
+    <Resource Include="..\..\assets\brand\mascot\mascot-64.png" Link="Assets\mascot-64.png" />
+    <Resource Include="..\..\assets\brand\mascot\mascot-128.png" Link="Assets\mascot-128.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Anthropic" />

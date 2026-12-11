@@ -29,24 +29,51 @@ public static class ReplyText
             sb.Append('\n').Append(Loc.T("Ask.WhatToDo")).Append(' ').Append(Render(todo))
               .Append(r.Safety is { } s ? $" [{TipText.Safety(s)}]" : "");
         foreach (var n in r.Notes) sb.Append('\n').Append(Render(n));
+        if (r.Advice.Count > 0)
+        {
+            sb.Append('\n').Append(Loc.T("Ask.Advice.Label"));
+            foreach (var a in r.Advice) sb.Append("\n• ").Append(Render(a));
+        }
         return sb.ToString();
     }
 }
 
-/// <summary>One bubble in the chat.</summary>
+/// <summary>
+/// One bubble in the chat (task 13: compact, like a messaging app). Visible: the headline and up to 3 bullets; the
+/// rest (more evidence, "Measured …", what to do, notes, general advice) sits behind "More ▸".
+/// </summary>
 public sealed class ChatMessageViewModel : ObservableObject
 {
+    /// <summary>How many bullets show before "More ▸".</summary>
+    public const int VisibleBullets = 3;
+
+    private bool _showMore;
+
     public bool IsUser { get; init; }
-    public bool IsAssistant => !IsUser;
-    /// <summary>The user's question, a saved earlier answer, or a Smarter answer: shown as a paragraph.</summary>
+    public bool IsAssistant => !IsUser && !IsTyping;
+    /// <summary>The "…" bubble while an answer is on its way.</summary>
+    public bool IsTyping { get; init; }
+    public bool IsUserMessage => IsUser;
+
+    /// <summary>"14:05" (and "· Offline answer" for answers), small under the bubble.</summary>
+    public string Meta { get; init; } = "";
+
+    /// <summary>The user's question, or the first paragraph of a saved / Smarter answer.</summary>
     public string Text { get; init; } = "";
     public bool HasText => Text.Length > 0;
+    /// <summary>The rest of a saved / Smarter answer (behind "More ▸").</summary>
+    public string MoreText { get; init; } = "";
+    public bool HasMoreText => MoreText.Length > 0;
 
     // Offline answer, structured (evidence first).
     public string Headline { get; init; } = "";
     public bool HasHeadline => Headline.Length > 0;
-    public IReadOnlyList<string> Evidence { get; init; } = [];
-    public bool HasEvidence => Evidence.Count > 0;
+    public IReadOnlyList<string> Bullets { get; init; } = [];
+    public bool HasBullets => Bullets.Count > 0;
+    /// <summary>The visible bullets are general advice (then they carry the "not measured" label).</summary>
+    public bool BulletsAreAdvice { get; init; }
+    public IReadOnlyList<string> MoreEvidence { get; init; } = [];
+    public bool HasMoreEvidence => MoreEvidence.Count > 0;
     public string Range { get; init; } = "";
     public bool HasRange => Range.Length > 0;
     public string Todo { get; init; } = "";
@@ -54,10 +81,19 @@ public sealed class ChatMessageViewModel : ObservableObject
     public string SafetyWord { get; init; } = "";
     public Brush SafetyBrush { get; init; } = Brushes.Gray;
     public bool HasSafety => SafetyWord.Length > 0;
+    /// <summary>Safety shown next to the advice label (general answers have no "What to do" line).</summary>
+    public bool AdviceSafety => HasSafety && !HasTodo;
     public IReadOnlyList<string> Notes { get; init; } = [];
     public bool HasNotes => Notes.Count > 0;
+    public IReadOnlyList<string> Advice { get; init; } = [];
+    public bool HasAdvice => Advice.Count > 0;
 
-    /// <summary>"Offline answer · from this PC's numbers" or "Smarter answer · Anthropic".</summary>
+    /// <summary>A button under the answer (open Reliability Monitor, open Settings → Assistant).</summary>
+    public ReplyAction Action { get; init; }
+    public string ActionLabel { get; init; } = "";
+    public bool HasAction => Action != ReplyAction.None;
+
+    /// <summary>"Offline answer · from this PC's numbers" or "Smarter answer · Anthropic" (in "More").</summary>
     public string Source { get; init; } = "";
     public bool HasSource => Source.Length > 0;
     /// <summary>Why a Smarter answer didn't come (then the offline answer is shown).</summary>
@@ -65,8 +101,30 @@ public sealed class ChatMessageViewModel : ObservableObject
     public bool HasError => Error.Length > 0;
     public bool IsSmart { get; init; }
 
+    /// <summary>Something worth opening "More ▸" for (the source line alone isn't).</summary>
+    public bool HasMore => HasMoreEvidence || HasRange || HasTodo || HasNotes || (HasAdvice && !BulletsAreAdvice) || HasMoreText;
+
+    /// <summary>"More ▸" is open.</summary>
+    public bool ShowMore { get => _showMore; set => Set(ref _showMore, value); }
+
     /// <summary>Plain text of this bubble, for the saved chat and for context sent with a later Smarter question.</summary>
     public string PlainText { get; init; } = "";
+
+    /// <summary>A paragraph answer split for the compact bubble: the first paragraph (or ~240 characters), then the rest.</summary>
+    public static (string Short, string More) Split(string text)
+    {
+        text = text.Trim();
+        var cut = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (cut < 0 || cut > 320) cut = text.Length > 300 ? SentenceEnd(text, 240) : -1;
+        return cut <= 0 || cut >= text.Length - 1 ? (text, "") : (text[..cut].TrimEnd(), text[cut..].Trim());
+    }
+
+    private static int SentenceEnd(string text, int after)
+    {
+        for (var i = after; i < Math.Min(text.Length - 1, after + 160); i++)
+            if (text[i] is '.' or '!' or '?' && char.IsWhiteSpace(text[i + 1])) return i + 1;
+        return -1;
+    }
 }
 
 public sealed record ChipViewModel(string Label, ParsedQuestion Question);
@@ -111,9 +169,19 @@ public sealed class AssistantViewModel : ObservableObject
         _providerFactory = providerFactory ?? ((key, model) => new AnthropicProvider(key, model));
         _saved = _log.Load();
         foreach (var e in _saved)
-            Messages.Add(new ChatMessageViewModel { IsUser = e.Role == ChatRole.User, Text = e.Text, PlainText = e.Text, IsSmart = e.Smart,
-                Source = e.Role == ChatRole.Assistant ? Loc.T(e.Smart ? "Ask.Source.SmartSaved" : "Ask.Source.OfflineSaved") : "" });
+        {
+            var user = e.Role == ChatRole.User;
+            var (text, more) = user ? (e.Text, "") : ChatMessageViewModel.Split(e.Text);
+            Messages.Add(new ChatMessageViewModel
+            {
+                IsUser = user, Text = text, MoreText = more, PlainText = e.Text, IsSmart = e.Smart, Meta = Format.Time(e.Time),
+                Source = user ? "" : Loc.T(e.Smart ? "Ask.Source.SmartSaved" : "Ask.Source.OfflineSaved"),
+            });
+        }
     }
+
+    /// <summary>How long the "…" bubble shows before an offline answer (task 13: 300–600 ms, so it reads as a reply).</summary>
+    internal static TimeSpan TypingDelay { get; set; } = TimeSpan.FromMilliseconds(450);
 
     public ObservableCollection<ChatMessageViewModel> Messages { get; } = [];
     public bool IsEmpty => Messages.Count == 0;
@@ -217,10 +285,13 @@ public sealed class AssistantViewModel : ObservableObject
 
     private async Task RunAsync(string text, ParsedQuestion parsed, PcFacts facts)
     {
-        AddMessage(new ChatMessageViewModel { IsUser = true, Text = text, PlainText = text }, new ChatEntry(facts.Now, ChatRole.User, text));
+        AddMessage(new ChatMessageViewModel { IsUser = true, Text = text, PlainText = text, Meta = Format.Time(facts.Now) }, new ChatEntry(facts.Now, ChatRole.User, text));
         IsBusy = true;
+        var typing = new ChatMessageViewModel { IsTyping = true };
+        Messages.Add(typing);
         try
         {
+            var started = DateTimeOffset.Now;
             var smart = SmartOn ? _keys.Load() : null;
             var provider = smart is null ? null : _providerFactory(smart, _settings.Assistant.Model);
             var request = provider is null ? null : BuildRequest(text, facts);
@@ -233,37 +304,81 @@ public sealed class AssistantViewModel : ObservableObject
                     turn = turn with { Offline = turn.Offline with { Notes = [.. turn.Offline.Notes, ReplyLine.L("Ask.Unknown.Smart")], Action = ReplyAction.AssistantSettings } };
             }
             if (provider is not null) Log.Info(turn.Error is { } err ? $"Assistant: Smarter answer failed ({err}), offline answer shown." : "Assistant: Smarter answer received.");
+            // A short "…" so an instant offline answer reads as a reply, not a flicker.
+            var left = TypingDelay - (DateTimeOffset.Now - started);
+            if (left > TimeSpan.Zero) await Task.Delay(left);
             var bubble = turn.Smart is { } s ? SmartBubble(s, turn.ProviderName!) : OfflineBubble(turn.Offline, turn.Error, turn.ProviderName);
+            Messages.Remove(typing);
             AddMessage(bubble, new ChatEntry(DateTimeOffset.Now, ChatRole.Assistant, bubble.PlainText, turn.Smart is not null));
-            Chips = SuggestedQuestions.For(facts).Select(Chip).ToList();
+            // Next suggestions, without the question just answered.
+            Chips = SuggestedQuestions.For(facts, 5).Where(q => q.Question.Intent != parsed.Intent || q.Question.Part != parsed.Part)
+                .Take(4).Select(Chip).ToList();
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            Messages.Remove(typing);
+            IsBusy = false;
+        }
     }
 
-    private ChatMessageViewModel SmartBubble(string text, string provider) => new()
+    private ChatMessageViewModel SmartBubble(string text, string provider)
     {
-        Text = text, PlainText = text, IsSmart = true,
-        Source = Loc.T("Ask.Source.Smart", provider, _settings.Assistant.Model),
-    };
-
-    private static ChatMessageViewModel OfflineBubble(AssistantReply r, ProviderError? error, string? provider) => new()
-    {
-        Headline = ReplyText.Render(r.Headline),
-        Evidence = [.. r.Evidence.Select(ReplyText.Render)],
-        Range = r.Range is { } range ? ReplyText.Render(range) : "",
-        Todo = r.Todo is { } todo ? ReplyText.Render(todo) : "",
-        SafetyWord = r.Todo is not null && r.Safety is { } s ? TipText.Safety(s) : "",
-        SafetyBrush = r.Safety switch
+        var (first, more) = ChatMessageViewModel.Split(text);
+        return new()
         {
-            TipSafety.SafeForAnyone => Format.StatusBrush(HeatStatus.Fine),
-            TipSafety.Careful => Format.StatusBrush(HeatStatus.Warm),
-            _ => Format.StatusBrush(HeatStatus.Hot),
-        },
-        Notes = [.. r.Notes.Select(ReplyText.Render)],
-        Source = Loc.T("Ask.Source.Offline"),
-        Error = error is { } e ? Loc.T($"Ask.Error.{e}", provider ?? "") : "",
-        PlainText = ReplyText.Plain(r),
-    };
+            Text = first, MoreText = more, PlainText = text, IsSmart = true,
+            Meta = $"{Format.Time(DateTimeOffset.Now)} · {Loc.T("Ask.Meta.Smart")}",
+            Source = Loc.T("Ask.Source.Smart", provider, _settings.Assistant.Model),
+        };
+    }
+
+    /// <summary>
+    /// An offline answer, compact: headline + up to 3 bullets (evidence; or general advice when there's none; or, when
+    /// the question wasn't understood, its notes), the rest behind "More ▸".
+    /// </summary>
+    internal static ChatMessageViewModel OfflineBubble(AssistantReply r, ProviderError? error, string? provider)
+    {
+        var evidence = r.Evidence.Select(ReplyText.Render).ToList();
+        var advice = r.Advice.Select(ReplyText.Render).ToList();
+        var notes = r.Notes.Select(ReplyText.Render).ToList();
+        List<string> bullets;
+        var bulletsAreAdvice = false;
+        if (!r.Understood) { bullets = notes; notes = []; }
+        else if (evidence.Count > 0) { bullets = [.. evidence.Take(ChatMessageViewModel.VisibleBullets)]; evidence = [.. evidence.Skip(ChatMessageViewModel.VisibleBullets)]; }
+        else if (advice.Count > 0) { bullets = advice; advice = []; bulletsAreAdvice = true; }
+        else bullets = [];
+        if (bulletsAreAdvice) evidence = [];
+
+        return new()
+        {
+            Headline = ReplyText.Render(r.Headline),
+            Bullets = bullets,
+            BulletsAreAdvice = bulletsAreAdvice,
+            MoreEvidence = evidence,
+            Range = r.Range is { } range ? ReplyText.Render(range) : "",
+            Todo = r.Todo is { } todo ? ReplyText.Render(todo) : "",
+            SafetyWord = r.Safety is { } s && (r.Todo is not null || r.Advice.Count > 0) ? TipText.Safety(s) : "",
+            SafetyBrush = r.Safety switch
+            {
+                TipSafety.SafeForAnyone => Format.StatusBrush(HeatStatus.Fine),
+                TipSafety.Careful => Format.StatusBrush(HeatStatus.Warm),
+                _ => Format.StatusBrush(HeatStatus.Hot),
+            },
+            Notes = notes,
+            Advice = advice,
+            Action = r.Action,
+            ActionLabel = r.Action switch
+            {
+                ReplyAction.ReliabilityMonitor => Loc.T("Ask.Action.Reliability"),
+                ReplyAction.AssistantSettings => Loc.T("Ask.Action.AssistantSettings"),
+                _ => "",
+            },
+            Meta = $"{Format.Time(DateTimeOffset.Now)} · {Loc.T("Ask.Meta.Offline")}",
+            Source = Loc.T("Ask.Source.Offline"),
+            Error = error is { } e ? Loc.T($"Ask.Error.{e}", provider ?? "") : "",
+            PlainText = ReplyText.Plain(r),
+        };
+    }
 
     private void AddMessage(ChatMessageViewModel m, ChatEntry entry)
     {

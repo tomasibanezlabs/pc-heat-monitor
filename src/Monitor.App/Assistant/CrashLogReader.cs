@@ -15,8 +15,22 @@ public static class CrashLogReader
     /// <summary>At most this many records (a PC crash-looping all week would otherwise read thousands).</summary>
     private const int MaxRecords = 200;
 
+    /// <summary>Development renders only: a made-up crash log, so screenshots never show this PC's real crashes.</summary>
+    internal static Func<CrashLog>? Override { get; set; }
+
+    /// <summary>For renders: two blue screens with the same stop code and one restart without one, in the last 2 days.</summary>
+    internal static CrashLog Synthetic(DateTimeOffset now) => CrashLogBuilder.Build(
+    [
+        new(now.AddHours(-3).AddMinutes(-12), CrashLogBuilder.KernelPowerId, CrashLogBuilder.KernelPowerProvider),
+        new(now.AddHours(-3).AddMinutes(-12).AddSeconds(5), CrashLogBuilder.BugCheckId, CrashLogBuilder.BugCheckProvider, "0x0000007e (0xffffffffc0000005, 0x0)"),
+        new(now.AddDays(-1).AddHours(-2), CrashLogBuilder.KernelPowerId, CrashLogBuilder.KernelPowerProvider),
+        new(now.AddDays(-1).AddHours(-2).AddSeconds(5), CrashLogBuilder.BugCheckId, CrashLogBuilder.BugCheckProvider, "0x0000007e (0xffffffffc0000005, 0x0)"),
+        new(now.AddDays(-2).AddHours(-5), CrashLogBuilder.KernelPowerId, CrashLogBuilder.KernelPowerProvider),
+    ]);
+
     public static CrashLog Read(TimeSpan within)
     {
+        if (Override is { } fake) return fake();
         var sw = Stopwatch.StartNew();
         try
         {

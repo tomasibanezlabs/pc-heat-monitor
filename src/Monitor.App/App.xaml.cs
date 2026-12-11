@@ -89,6 +89,8 @@ public partial class App : Application
         // never show this PC's past alerts or the program names in its tips.
         var scratch = devRender && e.Args.Contains("--dev-pipe")
             ? Path.Combine(Path.GetTempPath(), "PcHeatMonitor-render-" + Guid.NewGuid().ToString("N")) : null;
+        // Renders never show this PC's real crashes (task 13): a made-up System log instead.
+        if (devRender) Assistant.CrashLogReader.Override = () => Assistant.CrashLogReader.Synthetic(DateTimeOffset.Now);
         if (scratch is not null)
         {
             // The assistant's chat and key in render runs: a throw-away folder (never the user's chat or key).
@@ -239,7 +241,7 @@ public partial class App : Application
                 // --dev-details cpu|gpu|storage|memory|motherboard|network [--dev-details-advanced]: render the pop-up open
                 // (task 12), after a moment for its last-hour chart to load.
                 // --dev-ask ["question"] [--dev-ask-preview]: render with the assistant panel open (task 12); a question
-                // is answered offline. --dev-ask-preview turns Smarter answers on in memory with a placeholder key (in the
+                // is answered offline ("q1|q2" asks both; --dev-ask-more opens the last answer's "More"). --dev-ask-preview turns Smarter answers on in memory with a placeholder key (in the
                 // throw-away folder) and shows "What will be sent" for the question instead. Nothing is ever sent.
                 var askAt = Array.IndexOf(e.Args, "--dev-ask");
                 if (askAt >= 0 && target is SettingsWindow sw)
@@ -258,7 +260,7 @@ public partial class App : Application
                         new Assistant.KeyStore().Save("sk-ant-render-placeholder-0000");
                         Assistant.AssistantEvents.Raise();
                     }
-                    _ = ma.OpenAssistantForRender(q, preview);
+                    _ = ma.OpenAssistantForRender(q, preview, e.Args.Contains("--dev-ask-more"));
                     var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                     later.Tick += (_, _) => { later.Stop(); Save(); };
                     later.Start();

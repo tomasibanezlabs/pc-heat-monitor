@@ -11,7 +11,8 @@ param([string]$Scenario = 'HealthyIdle', [string]$OutDir = 'docs\screenshots\09-
       # Task 12: render with the assistant panel open. -Ask '*' opens it empty (chips only); any other text is asked offline.
       # -AskPreview shows "What will be sent" for that question (Smarter answers on in memory, placeholder key, nothing sent).
       # -Window settings renders Settings instead (with -Ask, scrolled to Settings → Assistant).
-      [string]$Ask = '', [switch]$AskPreview, [string]$Window = '')
+      # Task 13: 'q1|q2' asks both (a conversation); -AskMore opens the last answer's "More ▸".
+      [string]$Ask = '', [switch]$AskPreview, [switch]$AskMore, [string]$Window = '')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -37,6 +38,7 @@ try {
             if ($Advanced) { $args += '--dev-details-advanced' }
             if ($Ask) { $args += '--dev-ask'; if ($Ask -ne '*') { $args += "`"$Ask`"" } }
             if ($AskPreview) { $args += '--dev-ask-preview' }
+            if ($AskMore) { $args += '--dev-ask-more' }
             if ($Window) { $args += @('--dev-window', $Window) }
             $p = Start-Process -FilePath $app -ArgumentList $args -PassThru
             if (-not $p.WaitForExit(($Wait + 40) * 1000)) { Stop-Process $p -Force; throw "Timed out rendering $file" }

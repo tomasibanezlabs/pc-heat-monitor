@@ -811,5 +811,13 @@
   "Ask.Gen.Overclock.Title": "Overclocking can work, but it adds heat and risk; start from this PC's headroom.",
   "Ask.Gen.Overclock.1": "Only if temperatures stay well below the limit under full load; test stability after each step.",
   "Ask.Gen.Overclock.2": "Turning on XMP/EXPO for memory is the safest step: it runs the memory at its rated speed.",
-  "Ask.Gen.Overclock.3": "Undervolting lowers heat; crashes or blue screens mean go back a step."
+  "Ask.Gen.Overclock.3": "Undervolting lowers heat; crashes or blue screens mean go back a step.",
+  "Ask.Name": "PC Heat Monitor",
+  "Ask.More": "More ▸",
+  "Ask.Less": "Less ▴",
+  "Ask.Minimize": "Minimise (keeps what you typed)",
+  "Ask.InputHint": "Ask about your PC…",
+  "Ask.Meta.Offline": "Offline",
+  "Ask.Meta.Smart": "AI",
+  "Ask.Chip.Crashes": "Why did my PC crash?"
 }

@@ -133,6 +133,9 @@ public static class SuggestedQuestions
         if (f.Network is { } n && n.Verdict is Network.NetworkVerdict.Fair or Network.NetworkVerdict.Poor or Network.NetworkVerdict.Offline)
             Add(n.Kind == Network.LinkKind.Wifi ? "Ask.Chip.WifiSlow" : "Ask.Chip.InternetOk",
                 new(n.Kind == Network.LinkKind.Wifi ? Intent.WifiSlow : Intent.InternetOk));
+        // Task 13: a blue screen or unexpected restart this week.
+        if (f.Crashes is { Readable: true } c && c.Events.Any(e => e.At >= f.Now - Week && e.At <= f.Now))
+            Add("Ask.Chip.Crashes", new(Intent.Crashes));
         if (Spells(f, null, TimeSpan.FromDays(1)).FirstOrDefault(e => !e.Open) is { } spell)
             Add("Ask.Chip.WhatHappenedAt", new(Intent.WhatHappened, At: spell.Start), At(spell.Start));
 

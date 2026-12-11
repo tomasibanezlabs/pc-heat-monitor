@@ -122,7 +122,7 @@ public partial class AssistantTests
         Assert.Equal("Ask.Crash.Blue.Many", r.Headline.Key);
         Assert.Equal(3, r.Headline.Args[0].Number);
         Assert.Equal(3, r.Evidence.Count(e => e.Key == "Ask.Crash.Ev.BlueNamed"));
-        Assert.Contains(r.Evidence, e => e.Args.Any(a => a.Text == "WHEA_UNCORRECTABLE_ERROR"));
+        Assert.Contains(r.Evidence, e => e.Args.Any(a => a.Text?.Replace("\u200B", "") == "WHEA_UNCORRECTABLE_ERROR"));
         Assert.DoesNotContain(r.Evidence, e => e.Key == "Ask.Crash.Ev.SameCode");
         Assert.Equal("Ask.Range.CrashLog", r.Range!.Key);
         Assert.Equal("Ask.Do.Crash", r.Todo!.Key);

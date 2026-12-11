@@ -69,7 +69,7 @@ public static class OfflineAssistant
         {
             ev.Add(e.Kind == CrashKind.UnexpectedRestart ? L("Ask.Crash.Ev.Restart", At(e.At))
                 : e.StopCode is not { } code ? L("Ask.Crash.Ev.BlueNoCode", At(e.At))
-                : CrashLogBuilder.StopCodeName(code) is { } name ? L("Ask.Crash.Ev.BlueNamed", At(e.At), T(code), T(name))
+                : CrashLogBuilder.StopCodeName(code) is { } name ? L("Ask.Crash.Ev.BlueNamed", At(e.At), T(code), T(Breakable(name)))
                 : L("Ask.Crash.Ev.Blue", At(e.At), T(code)));
             var hot = f.Episodes.FirstOrDefault(h => e.At >= h.Start - TimeSpan.FromMinutes(2) && e.At <= h.End + TimeSpan.FromMinutes(2));
             if (hot is not null) ev.Add(L("Ask.Crash.Ev.Hot", Part(hot.Kind), C(hot.PeakTemperature)));
@@ -84,6 +84,9 @@ public static class OfflineAssistant
         return new(Intent.Crashes, true, headline, ev, L("Ask.Range.CrashLog"), week.Count > 0 ? CrashTodo(f) : L("Ask.Do.CrashNone"),
             TipSafety.SafeForAnyone, notes) { Action = ReplyAction.ReliabilityMonitor };
     }
+
+    /// <summary>"SYSTEM_THREAD_EXCEPTION_NOT_HANDLED" may wrap after its underscores (a zero-width space), not mid-word.</summary>
+    internal static string Breakable(string name) => name.Replace("_", "_\u200B", StringComparison.Ordinal);
 
     private static ReplyLine CrashTodo(PcFacts f) => L("Ask.Do.Crash", K(f.Form switch
     {

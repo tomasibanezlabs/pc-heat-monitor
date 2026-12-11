@@ -26,9 +26,19 @@ public sealed partial class DashboardViewModel
         {
             if (!Set(ref _assistantOpen, value)) return;
             SessionOpen = value;
-            if (value) _ = Assistant.OpenAsync();
+            if (value) { _dot.Seen(); AskHasSuggestion = false; _ = Assistant.OpenAsync(); }
         }
     }
+
+    // ---------------- the dot on the chat button (task 13)
+
+    private readonly SuggestionDot _dot = new();
+    private bool _askDot;
+
+    /// <summary>A small dot on the closed chat button: a hot spell just ended, so "What happened?" has an answer.</summary>
+    public bool AskHasSuggestion { get => _askDot; private set => Set(ref _askDot, value); }
+
+    internal void UpdateAskDot(bool hotSpellOpen, DateTimeOffset now) => AskHasSuggestion = _dot.Update(hotSpellOpen, AssistantOpen, now);
 
     /// <summary>
     /// "Private: no account, no telemetry. Nothing leaves this PC." — unless Smarter answers is on with a key; then it
@@ -44,4 +54,27 @@ public sealed partial class DashboardViewModel
         Raise(nameof(SmartAnswersOn));
         _assistant?.SettingsChanged();
     }
+}
+
+/// <summary>
+/// When the closed chat button shows its dot (task 13): one per hot spell that ends while the chat is closed; it goes
+/// when the chat opens or after <see cref="For"/>. Never while a spell is still going, never twice for the same one.
+/// </summary>
+public sealed class SuggestionDot
+{
+    public static readonly TimeSpan For = TimeSpan.FromMinutes(30);
+
+    private bool _hadSpell, _on;
+    private DateTimeOffset _since;
+
+    public bool Update(bool hotSpellOpen, bool chatOpen, DateTimeOffset now)
+    {
+        if (_hadSpell && !hotSpellOpen && !chatOpen) { _on = true; _since = now; }
+        _hadSpell = hotSpellOpen;
+        if (_on && (chatOpen || now - _since > For)) _on = false;
+        return _on;
+    }
+
+    /// <summary>The chat was opened: the suggestion was seen.</summary>
+    public void Seen() => _on = false;
 }

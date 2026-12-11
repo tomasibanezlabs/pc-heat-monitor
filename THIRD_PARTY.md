@@ -9,6 +9,7 @@ Versions are pinned in `Directory.Packages.props` (direct) or resolved from them
 | Asset | Licence | Where |
 |---|---|---|
 | PC Heat Monitor logo (heat gauge on a dark tile: `assets/brand/pc-heat-monitor-logo.svg`, `app.ico`, `icon-*.png`, `site/favicon.svg`) | MIT, same as the code | Original artwork made for this project (2026-12-04) |
+| Chat mascot (a friendly robot built from the logo: `assets/brand/mascot/mascot.svg`, `mascot-*.png`) | MIT, same as the code | Original artwork made for this project (2026-12-11) |
 
 ## Shipped in the installer
 
