@@ -40,6 +40,49 @@ public static partial class QuestionParser
             YesNo: q.YesNo, Usb: q.Usb);
     }
 
+    /// <summary>
+    /// Task 15: a question in a conversation. Short follow-ups take the previous topic: "why?" / "explain more" ask for
+    /// the reasons or the details of the last answer; "and the CPU?" / "¿y la placa de video?" ask the same about
+    /// another part. A remark about the last answer ("why did you answer the same?") is <see cref="Intent.Meta"/>.
+    /// A clear new question is answered as itself.
+    /// </summary>
+    public static ParsedQuestion Parse(string text, DateTimeOffset now, ParsedQuestion? previous)
+    {
+        var q = Parse(text, now);
+        if (previous is null || previous.Intent is Intent.Unknown or Intent.Help or Intent.Meta) return q;
+        var t = Normalize((text ?? "").Trim()).Trim();
+        if (AboutTheAssistant(t) || Has(t, "same as before", "same answer", "same thing", "lo mismo", "misma respuesta", "igual que antes", "repeat", "repetis", "repetiste", "otra vez lo mismo"))
+            return new(Intent.Meta, previous.Part, Confidence: 0.9);
+
+        // Only when the message isn't a clear question of its own ("why is my GPU hot?" is answered as itself).
+        var words = q.Intent == Intent.Unknown ? Words(t) : int.MaxValue;
+        if (words <= 5 && Has($" {t} ", " why ", " por que ", " porque ", " how come ", " como asi ", " reason", " razon", " causa"))
+            return Why(previous) with { FollowUp = true, Confidence = 0.8 };
+        if (words <= 5 && (Has($" {t} ", " more ", " mas ", " explain", " explica", " details", " detalle", " tell me ", " contame", " decime", " go on ", " segui ", " and then")
+                           || t is "ok" or "and" or "y" or "so" or "entonces"))
+            return previous with { FollowUp = true, Confidence = 0.8, YesNo = false };
+
+        // "and the CPU?", "what about the drive?", "¿y la GPU?"
+        var part = FindPart(t);
+        if (part is not null && Words(t) <= 6 && (t.StartsWith("and ", StringComparison.Ordinal) || t.StartsWith("y ", StringComparison.Ordinal)
+                                              || Has(t, "what about", "how about", "que tal", "que onda", "y el ", "y la ")))
+            return previous.Intent switch
+            {
+                Intent.WhyHot or Intent.PartOk or Intent.WhatHappened or Intent.IsTempBad => previous with { Part = part, Confidence = 0.8, FollowUp = false },
+                _ => new(Intent.PartOk, part, Confidence: 0.8),
+            };
+        return q;
+    }
+
+    /// <summary>The "why?" behind an answer: why a part is (or isn't) hot, why the internet is how it is.</summary>
+    private static ParsedQuestion Why(ParsedQuestion previous) => previous.Intent switch
+    {
+        Intent.Overall => new(Intent.WhyHot),
+        Intent.PartOk => new(Intent.WhyHot, previous.Part),
+        Intent.InternetOk => new(Intent.WifiSlow),
+        _ => previous with { YesNo = false },
+    };
+
     private static ParsedQuestion Classify(string raw, string t, DateTimeOffset now)
     {
         var q = ClassifyTopic(raw, t, now);

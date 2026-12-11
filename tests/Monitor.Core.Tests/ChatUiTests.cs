@@ -114,7 +114,8 @@ public class ChatWindowTests
 
     [Theory]
     [InlineData("Short answer.", "Short answer.", "")]
-    [InlineData("First paragraph.\n\nSecond paragraph.", "First paragraph.", "Second paragraph.")]
+    // Task 15: answers are short now; up to 700 characters (lists included) stay in one piece.
+    [InlineData("First paragraph.\n\nSecond paragraph.", "First paragraph.\n\nSecond paragraph.", "")]
     public void Paragraph_answers_split_for_the_compact_bubble(string text, string first, string more)
     {
         var (s, m) = App.ViewModels.ChatMessageViewModel.Split(text);
@@ -125,10 +126,10 @@ public class ChatWindowTests
     [Fact]
     public void A_long_paragraph_is_cut_at_a_sentence()
     {
-        var text = string.Join(' ', Enumerable.Repeat("This sentence has some words in it.", 15));
+        var text = string.Join(' ', Enumerable.Repeat("This sentence has some words in it.", 30));
         var (s, m) = App.ViewModels.ChatMessageViewModel.Split(text);
         Assert.EndsWith(".", s);
-        Assert.InRange(s.Length, 200, 420);
+        Assert.InRange(s.Length, 300, 480);
         Assert.Equal(text, s + " " + m);
     }
 

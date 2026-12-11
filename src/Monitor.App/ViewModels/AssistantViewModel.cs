@@ -127,7 +127,9 @@ public sealed class ChatMessageViewModel : ObservableObject
     private string BuildCopyText()
     {
         {
-            if (IsUser || !HasHeadline) return (PlainText.Length > 0 ? PlainText : (Text + (HasMoreText ? "\n\n" + MoreText : ""))).Trim();
+            if (IsUser) return PlainText.Length > 0 ? PlainText.Trim() : Text.Trim();
+            // Smarter answers are markdown (task 15): copied as plain text, without asterisks or backticks.
+            if (!HasHeadline) return ChatMarkdown.ToPlain(PlainText.Length > 0 ? PlainText : Text + (HasMoreText ? "\n\n" + MoreText : "")).Trim();
             var sb = new StringBuilder(Headline);
             if (HasText) sb.Append('\n').Append(Text);
             if (BulletsAreAdvice) sb.Append('\n').Append(Loc.T("Ask.Advice.Label"));
@@ -143,12 +145,18 @@ public sealed class ChatMessageViewModel : ObservableObject
         }
     }
 
-    /// <summary>A paragraph answer split for the compact bubble: the first paragraph (or ~240 characters), then the rest.</summary>
+    /// <summary>
+    /// A long answer split for the compact bubble: the first part, then the rest behind "More ▸". Task 15: answers are
+    /// short now (2–5 sentences or 4 bullets), so up to 700 characters stay whole; longer ones split at a blank line
+    /// (never inside a list), or at a sentence end.
+    /// </summary>
     public static (string Short, string More) Split(string text)
     {
         text = text.Trim();
-        var cut = text.IndexOf("\n\n", StringComparison.Ordinal);
-        if (cut < 0 || cut > 320) cut = text.Length > 300 ? SentenceEnd(text, 240) : -1;
+        if (text.Length <= 700) return (text, "");
+        var cut = text.LastIndexOf("\n\n", 500, StringComparison.Ordinal);
+        if (cut < 120) cut = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (cut < 0 || cut > 700) cut = SentenceEnd(text, 300);
         return cut <= 0 || cut >= text.Length - 1 ? (text, "") : (text[..cut].TrimEnd(), text[cut..].Trim());
     }
 
@@ -182,6 +190,9 @@ public sealed class AssistantViewModel : ObservableObject
     private bool _busy, _showPreview, _confirming;
     private IReadOnlyList<ChipViewModel> _chips = [];
     private (string Text, ParsedQuestion Q)? _pending;
+
+    /// <summary>The last question answered (task 15): "why?", "and the CPU?" and "explain more" build on it.</summary>
+    private ParsedQuestion? _lastTopic;
 
     // Cached slow facts (hot spells and week history come from the service over the pipe).
     private IReadOnlyList<HeatEpisode> _episodes = [];
@@ -291,7 +302,7 @@ public sealed class AssistantViewModel : ObservableObject
     {
         if (IsBusy || Confirming || text.Length == 0) return;
         var facts = await FactsAsync();
-        parsed ??= QuestionParser.Parse(text, facts.Now);
+        parsed ??= QuestionParser.Parse(text, facts.Now, _lastTopic);
         if (SmartCloud && !_settings.Assistant.FirstSendConfirmed)
         {
             // Show exactly what would leave the PC, and wait for "Send".
@@ -327,7 +338,7 @@ public sealed class AssistantViewModel : ObservableObject
     private AssistantRequest BuildRequest(string text, PcFacts facts) =>
         AssistantService.BuildRequest(text, facts,
             new SmartOptions(_settings.Assistant.IncludeProgramNames, _settings.Assistant.WebSearch && Provider.WebSearch, Loc.Instance.Language),
-            History(), PrivateWords());
+            History(), PrivateWords(), TipText.Title);
 
     /// <summary>Names that must never leave the PC, whatever they're found in.</summary>
     internal static IReadOnlyList<string?> PrivateWords() =>
@@ -360,7 +371,8 @@ public sealed class AssistantViewModel : ObservableObject
             // A short "…" so an instant offline answer reads as a reply, not a flicker.
             var left = TypingDelay - (DateTimeOffset.Now - started);
             if (left > TimeSpan.Zero) await Task.Delay(left);
-            var bubble = turn.Smart is { } s ? SmartBubble(s, turn.ProviderName!) : OfflineBubble(turn.Offline, turn.Error, turn.ProviderName);
+            var bubble = turn.Smart is { } s ? SmartBubble(s, turn.ProviderName!) : OfflineBubble(turn.Offline, turn.Error, turn.ProviderName, parsed.FollowUp);
+            if (turn.Offline.Understood && parsed.Intent != Intent.Meta) _lastTopic = parsed with { FollowUp = false };
             Messages.Remove(typing);
             AddMessage(bubble, new ChatEntry(DateTimeOffset.Now, ChatRole.Assistant, bubble.PlainText, turn.Smart is not null));
             // Next suggestions, without the question just answered.
@@ -389,14 +401,17 @@ public sealed class AssistantViewModel : ObservableObject
     /// An offline answer, compact: headline + up to 3 bullets (evidence; or general advice when there's none; or, when
     /// the question wasn't understood, its notes), the rest behind "More ▸".
     /// </summary>
-    internal static ChatMessageViewModel OfflineBubble(AssistantReply r, ProviderError? error, string? provider)
+    internal static ChatMessageViewModel OfflineBubble(AssistantReply r, ProviderError? error, string? provider, bool allDetails = false)
     {
         var evidence = r.Evidence.Select(ReplyText.Render).ToList();
         var advice = r.Advice.Select(ReplyText.Render).ToList();
         var notes = r.Notes.Select(ReplyText.Render).ToList();
         List<string> bullets;
         var bulletsAreAdvice = false;
-        if (!r.Understood) { bullets = notes; notes = []; }
+        // Not understood, or a remark about the last answer (task 15): the explanation shows at once, not behind "More".
+        if (!r.Understood || r.Intent == Intent.Meta) { bullets = notes; notes = []; }
+        // A follow-up ("why?", "explain more") shows every detail at once (task 15), not the same compact answer again.
+        else if (evidence.Count > 0 && allDetails) { bullets = evidence; evidence = []; }
         else if (evidence.Count > 0) { bullets = [.. evidence.Take(ChatMessageViewModel.VisibleBullets)]; evidence = [.. evidence.Skip(ChatMessageViewModel.VisibleBullets)]; }
         else if (advice.Count > 0) { bullets = advice; advice = []; bulletsAreAdvice = true; }
         else bullets = [];
@@ -456,6 +471,7 @@ public sealed class AssistantViewModel : ObservableObject
     {
         Messages.Clear();
         _saved.Clear();
+        _lastTopic = null;
         _log.Clear();
         Raise(nameof(IsEmpty));
     }

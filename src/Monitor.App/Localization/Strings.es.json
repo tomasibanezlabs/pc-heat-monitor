@@ -896,5 +896,9 @@
   "Ask.CopyMessage": "Copiar mensaje",
   "Ask.SelectAll": "Seleccionar todo",
   "Ask.Copied": "Copiado ✓",
-  "Connect.Ollama.1.Done": "Ollama ya está instalado y funcionando: acá no hay nada que hacer."
+  "Connect.Ollama.1.Done": "Ollama ya está instalado y funcionando: acá no hay nada que hacer.",
+  "Ask.Meta.Headline": "Perdón, esa respuesta no encajaba con tu pregunta.",
+  "Ask.Meta.Why": "Sin conexión respondo con reglas fijas sobre los números de esta PC, así que preguntas parecidas pueden recibir la misma respuesta.",
+  "Ask.Meta.Try": "Preguntá por una sola cosa, o seguí con \"¿por qué?\", \"¿y el procesador?\" o \"explicá más\".",
+  "Ask.Follow.Headline": "Esto es lo que hay detrás de esa respuesta:"
 }

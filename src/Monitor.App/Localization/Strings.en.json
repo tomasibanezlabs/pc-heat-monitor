@@ -896,5 +896,9 @@
   "Ask.CopyMessage": "Copy message",
   "Ask.SelectAll": "Select all",
   "Ask.Copied": "Copied ✓",
-  "Connect.Ollama.1.Done": "Ollama is installed and running: nothing to do here."
+  "Connect.Ollama.1.Done": "Ollama is installed and running: nothing to do here.",
+  "Ask.Meta.Headline": "Sorry, that answer didn't fit your question.",
+  "Ask.Meta.Why": "Offline, I answer from fixed rules about this PC's numbers, so similar questions can get the same answer.",
+  "Ask.Meta.Try": "Ask about one thing, or follow up with \"why?\", \"and the CPU?\" or \"explain more\".",
+  "Ask.Follow.Headline": "Here's what's behind that answer:"
 }

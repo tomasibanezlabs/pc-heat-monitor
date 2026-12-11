@@ -22,7 +22,12 @@ public static class OfflineAssistant
     {
         var r = Topic(q, f);
         // Slow PC, fan noise, Wi-Fi drops: the measured answer, then general advice labelled "not measured" (task 13).
-        return q.Advice is { } a && r.Understood && q.Intent != Intent.General ? r with { Advice = AdviceLines(a) } : r;
+        if (q.Advice is { } a && r.Understood && q.Intent != Intent.General) r = r with { Advice = AdviceLines(a) };
+        // Task 15: "why?" / "explain more" after an answer: what's behind it, not the same answer again. The short
+        // answer becomes the first point and every measurement follows (the bubble shows them all).
+        if (q.FollowUp && r.Understood && r.Intent is not (Intent.Help or Intent.Meta))
+            r = r with { Headline = L("Ask.Follow.Headline"), Evidence = [r.Headline, .. r.Evidence] };
+        return r;
     }
 
     private static AssistantReply Topic(ParsedQuestion q, PcFacts f) => q.Intent switch
@@ -40,6 +45,8 @@ public static class OfflineAssistant
         Intent.Explain when q.Term is { } term => Explain(f, term),
         Intent.IsTempBad when q.Temperature is { } t => IsTempBad(f, t, q.Part),
         Intent.Help => new(Intent.Help, true, L("Ask.Help"), [], null, null, null, []),
+        // Task 15: "why did you answer the same?": acknowledged and explained, never the status again.
+        Intent.Meta => new(Intent.Meta, true, L("Ask.Meta.Headline"), [], null, null, null, [L("Ask.Meta.Why"), L("Ask.Meta.Try")]),
         _ => new(Intent.Unknown, false, L("Ask.Unknown"), [], null, null, null, []),
     };
 
@@ -393,6 +400,16 @@ public static class OfflineAssistant
         _ => L($"Net.Problem.{st.Problem}"),
     };
 
+    /// <summary>Why a problem happens: the Internet card's own explanation (task 15, for "why?").</summary>
+    internal static ReplyLine? ProblemWhy(NetworkProblem p) => p switch
+    {
+        NetworkProblem.None => null,
+        NetworkProblem.FairSignal or NetworkProblem.WeakSignal => L("Tip.Net.WeakSignal.Why"),
+        NetworkProblem.RouterLoss or NetworkProblem.RouterSlow or NetworkProblem.Jitter => L("Tip.Net.Router.Why"),
+        NetworkProblem.InternetLoss or NetworkProblem.InternetSlow => L("Tip.Net.Internet.Why"),
+        _ => L($"Tip.Net.{p}.Why"),
+    };
+
     /// <summary>The Internet card's own tip for a problem (all are safe for anyone).</summary>
     internal static ReplyLine? ProblemDo(NetworkProblem p) => p switch
     {
@@ -429,6 +446,8 @@ public static class OfflineAssistant
         {
             headline = problem;
             todo = ProblemDo(st.Problem);
+            // "Why is my Wi-Fi slow?" (or "why?" after "is my internet OK?"): the reason behind the problem (task 15).
+            if (wifiFocus && ProblemWhy(st.Problem) is { } why) notes.Insert(0, why);
         }
         else if (wifiFocus && st.Kind == LinkKind.Wifi && (st.DownMbps + st.UpMbps >= 50 || st.LinkMbps is { } l && st.DownMbps + st.UpMbps >= 0.6 * l))
         {

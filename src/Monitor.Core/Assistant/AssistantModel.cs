@@ -87,6 +87,8 @@ public enum Intent
     Crashes,
     /// <summary>A common question the app can't measure: general advice, labelled as such (task 13).</summary>
     General,
+    /// <summary>A remark about the previous answer ("why did you answer the same?"): acknowledged, never the status (task 15).</summary>
+    Meta,
 }
 
 /// <summary>Desktop or laptop. Unknown when Windows didn't say.</summary>
@@ -104,6 +106,7 @@ public enum Term { Throttling, Hotspot, Limit, Headroom, Jitter, PacketLoss, Lat
 /// <see cref="Intent.Unknown"/> and <see cref="Guess"/> keeps what it would have guessed (for the log, never answered).
 /// <see cref="YesNo"/>: asked as a yes/no question, so an answer may start with "Yes,". <see cref="Usb"/>: the question
 /// mentions USB (the crash answer says whether the log can tell). <see cref="Advice"/>: general advice to add.
+/// <see cref="FollowUp"/>: "why?" / "explain more" about the previous answer, so the answer shows all its details (task 15).
 /// </summary>
 public sealed record ParsedQuestion(
     Intent Intent,
@@ -115,7 +118,8 @@ public sealed record ParsedQuestion(
     Intent? Guess = null,
     bool YesNo = false,
     AdviceTopic? Advice = null,
-    bool Usb = false);
+    bool Usb = false,
+    bool FollowUp = false);
 
 /// <summary>
 /// One line of an answer: a dictionary key (full key, e.g. "Ask.Part.Fine" or "Tip.Throttling.Do") and the values
