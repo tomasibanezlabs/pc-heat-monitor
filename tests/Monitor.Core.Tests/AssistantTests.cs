@@ -119,6 +119,16 @@ public class AssistantTests
     }
 
     [Fact]
+    public void Times_follow_the_given_clock_not_this_machines_time_zone()
+    {
+        // CI runs in UTC, this PC in UTC-3: the answer must only depend on the clock passed in.
+        var tokyo = new DateTimeOffset(2026, 12, 11, 4, 0, 0, TimeSpan.FromHours(9));
+        var at = QuestionParser.Parse("what happened yesterday at 21:00", tokyo).At!.Value;
+        Assert.Equal(new DateTimeOffset(2026, 12, 10, 21, 0, 0, TimeSpan.FromHours(9)), at);
+        Assert.Equal(TimeSpan.FromHours(9), at.Offset);
+    }
+
+    [Fact]
     public void Temperature_and_part_are_read_from_the_question()
     {
         var q = QuestionParser.Parse("is 88 °C bad for my gpu", Now);

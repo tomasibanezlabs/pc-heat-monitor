@@ -142,7 +142,9 @@ public static partial class QuestionParser
         // Spanish "de la noche"/"de la tarde" after a 12-hour number.
         if (hour < 12 && Has(t, "de la noche", "de la tarde", "at night", "in the evening", "in the afternoon", "anoche")) hour += 12;
 
-        var local = now.ToLocalTime();
+        // The caller's clock (the app passes local time): no conversion to this machine's zone, so results don't
+        // depend on where it runs.
+        var local = now;
         var day = local.Date;
         if (Has(t, "yesterday", "ayer", "anoche", "last night")) day = day.AddDays(-1);
         else if (Has(t, "today", " hoy", "this morning", "esta manana", "esta tarde", "this afternoon", "tonight", "esta noche")) { }
