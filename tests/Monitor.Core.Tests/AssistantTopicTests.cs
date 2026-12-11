@@ -242,7 +242,7 @@ public partial class AssistantTests
         var req = AssistantService.BuildRequest("why does it crash?", f, new SmartOptions(false, false, "en"), [], []);
         Assert.Contains("crashes_last_7_days", req.PreviewText);
         Assert.Contains("0x0000007E", req.PreviewText);
-        Assert.Contains("\"form_factor\": \"desktop\"", req.PreviewText);
+        Assert.Contains("\"form_factor\":\"desktop\"", req.PreviewText);
         Assert.DoesNotContain("MEMORY.DMP", req.PreviewText);
     }
 }
