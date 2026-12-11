@@ -12,7 +12,9 @@ param([string]$Scenario = 'HealthyIdle', [string]$OutDir = 'docs\screenshots\09-
       # -AskPreview shows "What will be sent" for that question (Smarter answers on in memory, placeholder key, nothing sent).
       # -Window settings renders Settings instead (with -Ask, scrolled to Settings → Assistant).
       # Task 13: 'q1|q2' asks both (a conversation); -AskMore opens the last answer's "More ▸".
-      [string]$Ask = '', [switch]$AskPreview, [switch]$AskMore, [string]$Window = '')
+      [string]$Ask = '', [switch]$AskPreview, [switch]$AskMore, [switch]$AskSelect, [string]$Window = '',
+      # Task 14: -Window connect -Connect 'Paste,Groq,invalid' renders one setup step; -ConnectAdvanced opens "Advanced".
+      [string]$Connect = '', [switch]$ConnectAdvanced)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -39,7 +41,10 @@ try {
             if ($Ask) { $args += '--dev-ask'; if ($Ask -ne '*') { $args += "`"$Ask`"" } }
             if ($AskPreview) { $args += '--dev-ask-preview' }
             if ($AskMore) { $args += '--dev-ask-more' }
+            if ($AskSelect) { $args += '--dev-ask-select' }
             if ($Window) { $args += @('--dev-window', $Window) }
+            if ($Connect) { $args += @('--dev-connect', $Connect) }
+            if ($ConnectAdvanced) { $args += '--dev-connect-advanced' }
             $p = Start-Process -FilePath $app -ArgumentList $args -PassThru
             if (-not $p.WaitForExit(($Wait + 40) * 1000)) { Stop-Process $p -Force; throw "Timed out rendering $file" }
             if (-not (Test-Path $file)) { throw "No image produced: $file (see the app log)" }

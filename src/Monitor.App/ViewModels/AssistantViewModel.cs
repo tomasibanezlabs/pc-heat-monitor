@@ -110,6 +110,39 @@ public sealed class ChatMessageViewModel : ObservableObject
     /// <summary>Plain text of this bubble, for the saved chat and for context sent with a later Smarter question.</summary>
     public string PlainText { get; init; } = "";
 
+    private bool _copied;
+
+    /// <summary>"Copied ✓" shows for a moment after the copy icon (task 14).</summary>
+    public bool Copied { get => _copied; set => Set(ref _copied, value); }
+
+    /// <summary>
+    /// What "Copy message" and the copy icon put on the clipboard (task 14): plain text, the answer itself (headline,
+    /// bullets, what to do, notes, general advice), without the time, the source line or the error banner.
+    /// </summary>
+    public string CopyText => Clean(BuildCopyText());
+
+    /// <summary>Copied text without the invisible wrap points put into long stop-code names (task 13).</summary>
+    public static string Clean(string text) => text.Replace("\u200B", "", StringComparison.Ordinal);
+
+    private string BuildCopyText()
+    {
+        {
+            if (IsUser || !HasHeadline) return (PlainText.Length > 0 ? PlainText : (Text + (HasMoreText ? "\n\n" + MoreText : ""))).Trim();
+            var sb = new StringBuilder(Headline);
+            if (HasText) sb.Append('\n').Append(Text);
+            if (BulletsAreAdvice) sb.Append('\n').Append(Loc.T("Ask.Advice.Label"));
+            foreach (var b in Bullets.Concat(MoreEvidence)) sb.Append("\n• ").Append(b);
+            if (HasTodo) sb.Append('\n').Append(Loc.T("Ask.WhatToDo")).Append(' ').Append(Todo).Append(HasSafety ? $" [{SafetyWord}]" : "");
+            foreach (var n in Notes) sb.Append('\n').Append(n);
+            if (HasAdvice && !BulletsAreAdvice)
+            {
+                sb.Append('\n').Append(Loc.T("Ask.Advice.Label"));
+                foreach (var a in Advice) sb.Append("\n• ").Append(a);
+            }
+            return sb.ToString().Trim();
+        }
+    }
+
     /// <summary>A paragraph answer split for the compact bubble: the first paragraph (or ~240 characters), then the rest.</summary>
     public static (string Short, string More) Split(string text)
     {
@@ -140,9 +173,9 @@ public sealed class AssistantViewModel : ObservableObject
     private readonly Tips.TipsCoordinator _tips;
     private readonly Network.NetworkCoordinator? _network;
     private readonly AppSettings _settings;
-    private readonly KeyStore _keys;
+    private readonly Func<AiProvider, KeyStore> _keys;
     private readonly ChatLog _log;
-    private readonly Func<string, string, IAssistantProvider> _providerFactory;
+    private readonly Func<AiProvider, string?, string, IAssistantProvider> _providerFactory;
     private readonly List<ChatEntry> _saved;
 
     private string _input = "", _previewText = "";
@@ -158,15 +191,15 @@ public sealed class AssistantViewModel : ObservableObject
     private CrashLog? _crashes;
 
     public AssistantViewModel(MonitorConnection connection, Tips.TipsCoordinator tips, Network.NetworkCoordinator? network, AppSettings settings,
-        KeyStore? keys = null, ChatLog? log = null, Func<string, string, IAssistantProvider>? providerFactory = null)
+        Func<AiProvider, KeyStore>? keys = null, ChatLog? log = null, Func<AiProvider, string?, string, IAssistantProvider>? providerFactory = null)
     {
         _connection = connection;
         _tips = tips;
         _network = network;
         _settings = settings;
-        _keys = keys ?? new KeyStore();
+        _keys = keys ?? KeyStore.For;
         _log = log ?? new ChatLog();
-        _providerFactory = providerFactory ?? ((key, model) => new AnthropicProvider(key, model));
+        _providerFactory = providerFactory ?? ((kind, key, model) => ProviderFactory.Create(kind, key, model));
         _saved = _log.Load();
         foreach (var e in _saved)
         {
@@ -197,8 +230,28 @@ public sealed class AssistantViewModel : ObservableObject
     public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) Raise(nameof(CanSend)); } }
     public bool CanSend => !IsBusy && !Confirming && Input.Trim().Length > 0;
 
-    /// <summary>Smarter answers can be used: turned on and a key stored.</summary>
-    public bool SmartOn => _settings.Assistant.SmarterAnswers && _keys.HasKey;
+    /// <summary>Smarter answers can be used: connected (a key stored; Ollama needs none).</summary>
+    public bool SmartOn => SmartConnection.IsOn(_settings.Assistant, _keys);
+
+    /// <summary>The connected provider (task 14).</summary>
+    public AiProviderInfo Provider => AiProviders.Get(_settings.Assistant.Provider);
+
+    /// <summary>The AI runs on this PC (Ollama): nothing leaves it, so no "what will be sent" step.</summary>
+    public bool SmartLocal => SmartOn && Provider.Local;
+    public bool SmartCloud => SmartOn && !Provider.Local;
+
+    public string BadgeText => Loc.T(Provider.Local ? "Ask.Badge.Local" : "Ask.Badge.Ai");
+    public string BadgeTip => Provider.Local ? Loc.T("Ask.Badge.Local.Tip") : Loc.T("Ask.Badge.Ai.Tip", Provider.Name);
+    public string ConfirmTitle => Loc.T("Ask.Confirm.Title", Provider.Name);
+    public string ConfirmSend => Loc.T("Ask.Confirm.Send", Provider.Name);
+
+    /// <summary>The honest note under "What will be sent ▸", per provider.</summary>
+    public string AiNote => Provider.Kind switch
+    {
+        AiProvider.Claude => Loc.T("Ask.Ai.Note", Provider.Name),
+        AiProvider.Gemini => Loc.T("Ask.Ai.Note.Free", Provider.Name) + " " + Loc.T("Connect.Gemini.Improve"),
+        _ => Loc.T("Ask.Ai.Note.Free", Provider.Name),
+    };
 
     /// <summary>"What will be sent ▸" is open.</summary>
     public bool ShowPreview { get => _showPreview; set { if (Set(ref _showPreview, value) && value) _ = RefreshPreviewAsync(); } }
@@ -207,13 +260,14 @@ public sealed class AssistantViewModel : ObservableObject
     /// <summary>First Smarter send: the exact payload is shown and must be confirmed once.</summary>
     public bool Confirming { get => _confirming; private set { if (Set(ref _confirming, value)) Raise(nameof(CanSend)); } }
 
-    public string BusyText => Loc.T(SmartOn ? "Ask.Busy.Smart" : "Ask.Busy");
+    public string BusyText => SmartOn ? Loc.T("Ask.Busy.Smart", Provider.Name) : Loc.T("Ask.Busy");
 
     /// <summary>Settings changed (Smarter on/off, key added or removed): badge, footer and hints follow.</summary>
     public void SettingsChanged()
     {
-        Raise(nameof(SmartOn));
-        Raise(nameof(BusyText));
+        foreach (var n in new[] { nameof(SmartOn), nameof(BusyText), nameof(Provider), nameof(SmartLocal), nameof(SmartCloud), nameof(BadgeText),
+                     nameof(BadgeTip), nameof(ConfirmTitle), nameof(ConfirmSend), nameof(AiNote) })
+            Raise(n);
         if (!SmartOn) { ShowPreview = false; Confirming = false; _pending = null; }
         else if (ShowPreview) _ = RefreshPreviewAsync();
     }
@@ -238,7 +292,7 @@ public sealed class AssistantViewModel : ObservableObject
         if (IsBusy || Confirming || text.Length == 0) return;
         var facts = await FactsAsync();
         parsed ??= QuestionParser.Parse(text, facts.Now);
-        if (SmartOn && !_settings.Assistant.FirstSendConfirmed)
+        if (SmartCloud && !_settings.Assistant.FirstSendConfirmed)
         {
             // Show exactly what would leave the PC, and wait for "Send".
             _pending = (text, parsed);
@@ -250,7 +304,7 @@ public sealed class AssistantViewModel : ObservableObject
         await RunAsync(text, parsed, facts);
     }
 
-    /// <summary>"Send to Anthropic" under the one-time preview.</summary>
+    /// <summary>"Send to Groq" (or the connected provider) under the one-time preview.</summary>
     public async Task ConfirmAsync()
     {
         if (_pending is not { } p) { Confirming = false; return; }
@@ -272,7 +326,7 @@ public sealed class AssistantViewModel : ObservableObject
 
     private AssistantRequest BuildRequest(string text, PcFacts facts) =>
         AssistantService.BuildRequest(text, facts,
-            new SmartOptions(_settings.Assistant.IncludeProgramNames, _settings.Assistant.WebSearch, Loc.Instance.Language),
+            new SmartOptions(_settings.Assistant.IncludeProgramNames, _settings.Assistant.WebSearch && Provider.WebSearch, Loc.Instance.Language),
             History(), PrivateWords());
 
     /// <summary>Names that must never leave the PC, whatever they're found in.</summary>
@@ -292,8 +346,7 @@ public sealed class AssistantViewModel : ObservableObject
         try
         {
             var started = DateTimeOffset.Now;
-            var smart = SmartOn ? _keys.Load() : null;
-            var provider = smart is null ? null : _providerFactory(smart, _settings.Assistant.Model);
+            var provider = SmartOn ? _providerFactory(Provider.Kind, Provider.NeedsKey ? _keys(Provider.Kind).Load() : null, _settings.Assistant.ModelFor(Provider.Kind)) : null;
             var request = provider is null ? null : BuildRequest(text, facts);
             var turn = await AssistantService.AskAsync(parsed, request, facts, provider);
             if (!turn.Offline.Understood)
@@ -328,7 +381,7 @@ public sealed class AssistantViewModel : ObservableObject
         {
             Text = first, MoreText = more, PlainText = text, IsSmart = true,
             Meta = $"{Format.Time(DateTimeOffset.Now)} · {Loc.T("Ask.Meta.Smart")}",
-            Source = Loc.T("Ask.Source.Smart", provider, _settings.Assistant.Model),
+            Source = Loc.T("Ask.Source.Smart", provider, _settings.Assistant.ModelFor(Provider.Kind)),
         };
     }
 
@@ -375,9 +428,19 @@ public sealed class AssistantViewModel : ObservableObject
             },
             Meta = $"{Format.Time(DateTimeOffset.Now)} · {Loc.T("Ask.Meta.Offline")}",
             Source = Loc.T("Ask.Source.Offline"),
-            Error = error is { } e ? Loc.T($"Ask.Error.{e}", provider ?? "") : "",
+            Error = error is { } e ? ErrorText(e, provider) : "",
             PlainText = ReplyText.Plain(r),
         };
+    }
+
+    /// <summary>
+    /// Why a Smarter answer didn't come, in plain words. A free provider's 429 is "Free limit reached, try again later"
+    /// (task 14); a paid one's is a usage or spending limit.
+    /// </summary>
+    internal static string ErrorText(ProviderError e, string? provider)
+    {
+        var free = AiProviders.All.FirstOrDefault(p => p.Name == provider) is { Paid: false };
+        return e == ProviderError.LimitReached && free ? Loc.T("Ask.Error.LimitReached.Free", provider ?? "") : Loc.T($"Ask.Error.{e}", provider ?? "");
     }
 
     private void AddMessage(ChatMessageViewModel m, ChatEntry entry)

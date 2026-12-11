@@ -1,0 +1,270 @@
+<Window x:Class="PcHeatMonitor.App.ConnectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:PcHeatMonitor.App.Localization"
+        Title="{l:Tr Connect.Title}" Width="540" SizeToContent="Height" MaxHeight="860" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Style="{StaticResource AppWindow}">
+    <!-- "Connect a smarter assistant" (task 14): 1 choose, 2 get a key (or set up Ollama), 3 paste and connect.
+         Models, prices, web search and program names sit under "Advanced ▸". -->
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="10" Padding="14,11" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="Background" Value="#1F5AA9FF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Ghost" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="{StaticResource Text}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Bd" CornerRadius="6" Padding="{TemplateBinding Padding}" Background="Transparent" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="#265AA9FF" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="24,20,24,20">
+        <DockPanel>
+            <Image DockPanel.Dock="Left" Source="pack://application:,,,/PcHeatMonitor;component/Assets/mascot-128.png" Width="40" Height="40"
+                   Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Top" />
+            <TextBlock x:Name="StepLabel" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Top" Margin="8,4,0,0" />
+            <StackPanel>
+                <TextBlock Text="{l:Tr Connect.Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{l:Tr Connect.Intro}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <Border x:Name="DisconnectedNote" Margin="0,16,0,0" Padding="12,8" CornerRadius="8" Background="{StaticResource Surface}" Visibility="Collapsed">
+            <TextBlock Text="{l:Tr Connect.Disconnected}" FontSize="12.5" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Step 1: four cards. -->
+        <StackPanel x:Name="PageChoose" Margin="0,18,0,0">
+            <TextBlock Text="{l:Tr Connect.Choose}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
+            <Button x:Name="CardGroq" Style="{StaticResource Card}" Tag="Groq" Click="Card_Click">
+                <StackPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" CornerRadius="9" Padding="8,1" Background="#264CC38A" VerticalAlignment="Center">
+                            <TextBlock Text="{l:Tr Connect.Card.Suggested}" FontSize="11.5" Foreground="{StaticResource Fine}" FontWeight="SemiBold" />
+                        </Border>
+                        <TextBlock Text="{l:Tr Connect.Card.Groq.Title}" FontSize="15" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <TextBlock Text="{l:Tr Connect.Card.Groq.Line}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="CardGemini" Style="{StaticResource Card}" Tag="Gemini" Click="Card_Click">
+                <StackPanel>
+                    <TextBlock Text="{l:Tr Connect.Card.Gemini.Title}" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="{l:Tr Connect.Card.Gemini.Line}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <TextBlock Text="{l:Tr Connect.Gemini.Improve}" FontSize="12.5" Foreground="{StaticResource Warm}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="CardOllama" Style="{StaticResource Card}" Tag="Ollama" Click="Card_Click">
+                <StackPanel>
+                    <TextBlock Text="{l:Tr Connect.Card.Ollama.Title}" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock Text="{l:Tr Connect.Card.Ollama.Line}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <TextBlock Text="{l:Tr Connect.Ollama.Warn}" FontSize="12.5" Foreground="{StaticResource Warm}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="CardClaude" Style="{StaticResource Card}" Tag="Claude" Click="Card_Click">
+                <StackPanel>
+                    <TextBlock Text="{l:Tr Connect.Card.Claude.Title}" FontSize="15" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ClaudeLine" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- Step 2, cloud: open the key page + 3 plain steps. -->
+        <StackPanel x:Name="PageKey" Margin="0,18,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="KeyTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <Button x:Name="KeyOpen" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12,0,4" Click="KeyOpen_Click" />
+            <ItemsControl x:Name="KeySteps" Margin="0,8,0,0" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel Margin="0,0,0,9">
+                            <Border Style="{StaticResource StepNumber}">
+                                <TextBlock Text="{Binding Number}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13.5" Margin="0,1,0,0" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="KeyPrivacy" FontSize="12" Foreground="{StaticResource Warm}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <!-- Step 2, Ollama: is it running, install link, the one command. -->
+        <StackPanel x:Name="PageOllama" Margin="0,18,0,0" Visibility="Collapsed">
+            <TextBlock Text="{l:Tr Connect.Ollama.Title}" FontSize="15" FontWeight="SemiBold" />
+            <Border Margin="0,10,0,0" Padding="12,8" CornerRadius="8" Background="{StaticResource Surface}">
+                <DockPanel>
+                    <Button x:Name="OllamaRecheck" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:Tr Connect.CheckAgain}"
+                            VerticalAlignment="Center" Click="OllamaRecheck_Click" />
+                    <Ellipse x:Name="OllamaDot" Width="9" Height="9" Fill="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,9,0" />
+                    <StackPanel>
+                        <TextBlock x:Name="OllamaStatus" TextWrapping="Wrap" FontSize="13.5" />
+                        <TextBlock x:Name="OllamaModelStatus" TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <TextBlock Text="{l:Tr Connect.Ollama.Warn}" FontSize="12.5" Foreground="{StaticResource Warm}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <DockPanel Margin="0,12,0,0">
+                <Border Style="{StaticResource StepNumber}"><TextBlock Text="1" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                <StackPanel>
+                    <TextBlock x:Name="OllamaStep1" Text="{l:Tr Connect.Ollama.1}" TextWrapping="Wrap" FontSize="13.5" Margin="0,1,0,0" />
+                    <Button x:Name="OllamaInstall" Style="{StaticResource Ghost}" Content="{l:Tr Connect.Ollama.Install}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                            Click="OllamaInstall_Click" />
+                </StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+                <Border Style="{StaticResource StepNumber}"><TextBlock Text="2" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                <StackPanel>
+                    <TextBlock x:Name="OllamaStep2" TextWrapping="Wrap" FontSize="13.5" Margin="0,1,0,0" />
+                    <DockPanel Margin="0,6,0,0">
+                        <Button x:Name="OllamaCopy" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{l:Tr Connect.Copy}" Padding="12,5" Margin="8,0,0,0"
+                                Click="OllamaCopy_Click" />
+                        <TextBox x:Name="OllamaCommand" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Padding="8,6" Background="#FF16181D"
+                                 Foreground="{StaticResource Text}" BorderBrush="{StaticResource Border}" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="PowerShell" />
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,10,0,0">
+                <Border Style="{StaticResource StepNumber}"><TextBlock Text="3" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                <TextBlock Text="{l:Tr Connect.Ollama.3}" TextWrapping="Wrap" FontSize="13.5" Margin="0,1,0,0" />
+            </DockPanel>
+        </StackPanel>
+
+        <!-- Step 3: paste and connect (Ollama: check and connect). -->
+        <StackPanel x:Name="PagePaste" Margin="0,18,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="PasteTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <StackPanel x:Name="PasteBox">
+                <TextBlock x:Name="PasteLabel" FontSize="13" Margin="0,10,0,5" />
+                <DockPanel>
+                    <Button x:Name="PasteButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{l:Tr Connect.Paste.Button}" Padding="12,6" Margin="8,0,0,0"
+                            Click="Paste_Click" />
+                    <PasswordBox x:Name="KeyBox" Padding="8,6" FontSize="13" Background="#FF16181D" Foreground="{StaticResource Text}" CaretBrush="{StaticResource Text}"
+                                 BorderBrush="{StaticResource Border}" VerticalContentAlignment="Center" PasswordChanged="KeyBox_PasswordChanged" />
+                </DockPanel>
+                <TextBlock Text="{l:Tr Connect.Paste.Note}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="OllamaConnectNote" Text="{l:Tr Connect.Ollama.Connect.Note}" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <DockPanel Margin="0,14,0,0">
+                <Button x:Name="ConnectButton" DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}" Click="Connect_Click" VerticalAlignment="Top" />
+                <TextBlock x:Name="ConnectStatus" TextWrapping="Wrap" FontSize="13.5" Margin="14,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+        </StackPanel>
+
+        <!-- Already connected: which one, Disconnect, use another one. -->
+        <StackPanel x:Name="PageConnected" Margin="0,18,0,0" Visibility="Collapsed">
+            <Border Padding="14,11" CornerRadius="10" Background="#1A4CC38A" BorderBrush="#664CC38A" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="ConnectedTitle" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Fine}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ConnectedDetail" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                    <TextBlock x:Name="ConnectedNote" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Style="{StaticResource Ghost}" Content="{l:Tr Connect.Change}" Margin="0,0,8,0" Click="Change_Click" />
+                <Button x:Name="DisconnectButton" Style="{StaticResource Ghost}" Content="{l:Tr Connect.Disconnect}" Click="Disconnect_Click" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Advanced: model, price, web search, program names. -->
+        <StackPanel x:Name="AdvancedArea" Margin="0,16,0,0" Visibility="Collapsed">
+            <ToggleButton x:Name="AdvancedToggle" HorizontalAlignment="Left" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                          Checked="Advanced_Changed" Unchecked="Advanced_Changed" AutomationProperties.Name="{l:Tr Connect.Advanced}">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent" Padding="0,2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" /></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+                <TextBlock x:Name="AdvancedLabel" Text="{l:Tr Connect.Advanced}" Foreground="{StaticResource Accent}" FontSize="13.5" />
+            </ToggleButton>
+            <StackPanel x:Name="AdvancedPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                <DockPanel>
+                    <ComboBox x:Name="ModelBox" DockPanel.Dock="Right" Width="230" SelectionChanged="ModelBox_SelectionChanged"
+                              AutomationProperties.Name="{l:Tr Settings.Assistant.Model}" />
+                    <TextBlock Text="{l:Tr Settings.Assistant.Model}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                </DockPanel>
+                <TextBlock x:Name="ModelNote" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,5,0,0" />
+                <CheckBox x:Name="ProgramsBox" Margin="0,12,0,0" Foreground="{StaticResource Text}" Click="Options_Changed">
+                    <TextBlock Text="{l:Tr Settings.Assistant.Programs}" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Text="{l:Tr Settings.Assistant.Programs.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
+                <StackPanel x:Name="WebArea">
+                    <CheckBox x:Name="WebBox" Margin="0,10,0,0" Foreground="{StaticResource Text}" Click="Options_Changed">
+                        <TextBlock Text="{l:Tr Settings.Assistant.Web}" TextWrapping="Wrap" />
+                    </CheckBox>
+                    <TextBlock Text="{l:Tr Settings.Assistant.Web.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
+                </StackPanel>
+                <TextBlock Text="{l:Tr Settings.Assistant.Never}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,12,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel Margin="0,22,0,0">
+            <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource Ghost}" Content="{l:Tr Connect.Back}" Click="Back_Click" />
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Content="{l:Tr Common.Close}" IsCancel="True" Click="Close_Click" />
+            <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{l:Tr Connect.Next}" Margin="0,0,8,0" Click="Next_Click" />
+            <Border />
+        </DockPanel>
+    </StackPanel>
+    </ScrollViewer>
+</Window>

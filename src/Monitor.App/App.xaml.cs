@@ -206,9 +206,28 @@ public partial class App : Application
             var scale = scaleAt >= 0 && scaleAt + 1 < e.Args.Length && double.TryParse(e.Args[scaleAt + 1], System.Globalization.CultureInfo.InvariantCulture, out var sc) ? sc : 1;
             // --dev-detailed: render the Detailed view (in memory only; settings are not saved).
             if (e.Args.Contains("--dev-detailed")) Settings.DetailedView = true;
+            // --dev-window connect --dev-connect Page,Provider[,status] [--dev-connect-advanced]: the setup at one step (task 14),
+            // e.g. "Paste,Groq,invalid" or "Ollama,Ollama,missing". Nothing is ever called; a "Connected" render uses a
+            // placeholder key in the throw-away folder and in-memory settings only.
+            ConnectWindow.Page connectPage = ConnectWindow.Page.Choose;
+            var connectKind = Core.Assistant.AiProvider.Groq;
+            string? connectStatus = null;
+            if (which == "connect" && Array.IndexOf(e.Args, "--dev-connect") is var ci and >= 0 && ci + 1 < e.Args.Length
+                && e.Args[ci + 1].Split(',') is [var pg, var pv, ..] parts
+                && Enum.TryParse(pg, out connectPage) && Enum.TryParse(pv, out connectKind))
+            {
+                connectStatus = parts.Length > 2 ? parts[2] : null;
+                if (connectPage == ConnectWindow.Page.Connected && Assistant.AssistantPaths.Folder != AppInfo.UserDataFolder)
+                {
+                    Settings.Assistant.Provider = connectKind;
+                    Settings.Assistant.SmarterAnswers = true;
+                    if (Core.Assistant.AiProviders.Get(connectKind).NeedsKey) Assistant.KeyStore.For(connectKind).Save("render-placeholder-not-a-key-7f3a");
+                }
+            }
             Window target = which switch
             {
                 "settings" => new SettingsWindow(),
+                "connect" => new ConnectWindow(),
                 "about" => new AboutWindow(),
                 "welcome" => new WelcomeWindow(),
                 "crash" => new CrashWindow(),
@@ -229,6 +248,10 @@ public partial class App : Application
             timer.Tick += (_, _) =>
             {
                 timer.Stop();
+                if (target is ConnectWindow cw && connectPage != ConnectWindow.Page.Connected)
+                    cw.ShowForRender(connectPage, connectKind, connectStatus, e.Args.Contains("--dev-connect-advanced"));
+                else if (target is ConnectWindow cwa && e.Args.Contains("--dev-connect-advanced"))
+                    cwa.ShowForRender(ConnectWindow.Page.Connected, connectKind, null, true);
                 if (e.Args.Contains("--dev-scroll-end") && target is MainWindow mw) mw.ScrollToEnd();
                 if (e.Args.Contains("--dev-scroll-tips") && target is MainWindow mt) mt.ScrollToTips();
                 void Save()
@@ -262,7 +285,8 @@ public partial class App : Application
                     }
                     _ = ma.OpenAssistantForRender(q, preview, e.Args.Contains("--dev-ask-more"));
                     var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-                    later.Tick += (_, _) => { later.Stop(); Save(); };
+                    // --dev-ask-select: the last answer selected, as after Ctrl+A (task 14).
+                    later.Tick += (_, _) => { later.Stop(); if (e.Args.Contains("--dev-ask-select")) ma.SelectLastAnswerForRender(); Save(); };
                     later.Start();
                     return;
                 }

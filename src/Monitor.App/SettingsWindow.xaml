@@ -114,43 +114,16 @@
         <!-- Assistant (task 12). Offline always; Smarter answers is opt-in, off by default, with the user's own key. -->
         <TextBlock x:Name="AssistantSection" Text="{l:Tr Settings.Assistant}" FontSize="16" FontWeight="SemiBold" Margin="0,24,0,0" />
         <TextBlock Text="{l:Tr Settings.Assistant.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
-        <CheckBox x:Name="AiEnabled" Margin="0,10,0,0" Foreground="{StaticResource Text}" Click="Ai_Changed">
-            <TextBlock Text="{l:Tr Settings.Assistant.Smart}" TextWrapping="Wrap" />
-        </CheckBox>
-        <TextBlock Text="{l:Tr Settings.Assistant.Smart.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
-        <StackPanel x:Name="AiOptions" Margin="22,10,0,0">
-            <!-- The key: typed into a password box, encrypted for this Windows user, never shown again in full. -->
-            <TextBlock Text="{l:Tr Settings.Assistant.Key}" />
-            <DockPanel Margin="0,6,0,0">
-                <Button x:Name="AiKeyRemove" DockPanel.Dock="Right" Content="{l:Tr Settings.Assistant.Key.Remove}" Style="{StaticResource LinkButton}"
-                        Margin="12,0,0,0" VerticalAlignment="Center" Click="AiKeyRemove_Click" />
-                <Button x:Name="AiKeySave" DockPanel.Dock="Right" Content="{l:Tr Settings.Assistant.Key.Save}" Style="{StaticResource PrimaryButton}"
-                        Padding="12,5" FontSize="13" Margin="8,0,0,0" Click="AiKeySave_Click" />
-                <PasswordBox x:Name="AiKey" Padding="4,3" AutomationProperties.Name="{l:Tr Settings.Assistant.Key}" />
+        <!-- Task 14: one status line and one button; the "Connect a smarter assistant" setup does the rest. -->
+        <Border Margin="0,10,0,0" Padding="12,9" CornerRadius="8" Background="{StaticResource Surface}">
+            <DockPanel>
+                <Button x:Name="AiConnect" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="13" Margin="10,0,0,0"
+                        VerticalAlignment="Center" Click="AiConnect_Click" />
+                <Ellipse x:Name="AiDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,9,0" />
+                <TextBlock x:Name="AiStatus" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13.5" />
             </DockPanel>
-            <TextBlock x:Name="AiKeyStatus" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0">
-                <Run Text="{l:Tr Settings.Assistant.Key.Note}" />
-                <Hyperlink Click="AiConsole_Click" Foreground="{StaticResource Accent}"><Run Text="{l:Tr Settings.Assistant.Key.Get}" /></Hyperlink>
-            </TextBlock>
-
-            <DockPanel Margin="0,12,0,0">
-                <ComboBox x:Name="AiModel" DockPanel.Dock="Right" Width="200" SelectionChanged="AiModel_SelectionChanged"
-                          AutomationProperties.Name="{l:Tr Settings.Assistant.Model}" />
-                <TextBlock Text="{l:Tr Settings.Assistant.Model}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
-            </DockPanel>
-            <TextBlock x:Name="AiCost" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
-
-            <CheckBox x:Name="AiPrograms" Margin="0,12,0,0" Foreground="{StaticResource Text}" Click="Ai_Changed">
-                <TextBlock Text="{l:Tr Settings.Assistant.Programs}" TextWrapping="Wrap" />
-            </CheckBox>
-            <TextBlock Text="{l:Tr Settings.Assistant.Programs.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
-            <CheckBox x:Name="AiWeb" Margin="0,10,0,0" Foreground="{StaticResource Text}" Click="Ai_Changed">
-                <TextBlock Text="{l:Tr Settings.Assistant.Web}" TextWrapping="Wrap" />
-            </CheckBox>
-            <TextBlock Text="{l:Tr Settings.Assistant.Web.Note}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="22,4,0,0" />
-            <TextBlock Text="{l:Tr Settings.Assistant.Never}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,12,0,0" />
-        </StackPanel>
+        </Border>
+        <TextBlock Text="{l:Tr Settings.Assistant.Never}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,6,0,0" />
 
         <!-- Support -->
         <Button Content="{l:Tr Settings.Report}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,24,0,0" Click="ExportReport_Click" />

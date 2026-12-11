@@ -1,3 +1,4 @@
+using PcHeatMonitor.Core.Assistant;
 using PcHeatMonitor.App.Assistant;
 using PcHeatMonitor.App.Localization;
 
@@ -43,10 +44,13 @@ public sealed partial class DashboardViewModel
     /// <summary>
     /// "Private: no account, no telemetry. Nothing leaves this PC." — unless Smarter answers is on with a key; then it
     /// says that questions you send go to the provider (task 12, Part C).
+    /// Task 14: with the AI on this PC (Ollama) "Nothing leaves this PC" stays true, so the line doesn't change.
     /// </summary>
-    public string PrivacyLine => Loc.T(SmartAnswersOn ? "Privacy.ShortAi" : "Privacy.Short", "Anthropic");
+    public string PrivacyLine => SmartAnswersOn && CurrentSettings is { } s && !AiProviders.Get(s.Assistant.Provider).Local
+        ? Loc.T("Privacy.ShortAi", AiProviders.Get(s.Assistant.Provider).Name)
+        : Loc.T("Privacy.Short");
 
-    public bool SmartAnswersOn => CurrentSettings?.Assistant.SmarterAnswers == true && new KeyStore().HasKey;
+    public bool SmartAnswersOn => CurrentSettings is { } s && SmartConnection.IsOn(s.Assistant);
 
     private void OnAssistantSettingsChanged()
     {
