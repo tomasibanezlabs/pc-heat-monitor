@@ -15,7 +15,7 @@ namespace PcHeatMonitor.Tests;
 /// the anonymiser, key storage, the chat cap, and the fallback to offline with a fake provider. No test ever calls a
 /// real AI service: the only provider used here is <see cref="FakeProvider"/>.
 /// </summary>
-public class AssistantTests
+public partial class AssistantTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 10, 15, 0, 0, TimeSpan.FromHours(-3));
 

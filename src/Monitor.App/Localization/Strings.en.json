@@ -592,7 +592,7 @@
   "Settings.Assistant.Web.Note": "Off by default. Costs extra at Anthropic (US$10 per 1,000 searches, at most 3 per question).",
   "Settings.Assistant.Never": "Never sent: your user or PC name, folder paths, Wi-Fi name, serial numbers or MAC addresses. The assistant can only answer; it can't change anything.",
   "Ask.Help": "I can answer things like: why is my PC hot, is my processor OK, what's using my PC, is my internet OK, why is my Wi-Fi slow, what happened yesterday at 21:00, should I upgrade, what does throttling mean, or is 88 °C bad. Try a suggestion below.",
-  "Ask.Unknown": "Sorry, I didn't understand that. I only answer from what this app measures, so I won't guess. Try a suggestion below, or ask about heat, programs, the internet, the last 7 days or upgrades.",
+  "Ask.Unknown": "I'm not sure I understood. I can answer about temperatures, programs, internet, upgrades and the last 7 days.",
   "Ask.Do.Nothing": "Nothing to do right now.",
   "Ask.Limit.Hardware": "reported by the part",
   "Ask.Limit.Default": "typical for this kind of part",
@@ -756,5 +756,13 @@
   "Ask.Chip.Overall": "Is my PC OK?",
   "Ask.Chip.Upgrade": "Should I upgrade?",
   "Ask.Chip.Throttling": "What does throttling mean?",
-  "Ask.Up.NoHistory": "There is no history yet, so this only looks at right now; ask again after a few days of normal use."
+  "Ask.Up.NoHistory": "There is no history yet, so this only looks at right now; ask again after a few days of normal use.",
+  "Ask.Unknown.Smart": "Turn on Smarter answers in Settings → Assistant for any question.",
+  "Ask.Action.AssistantSettings": "Open Settings → Assistant",
+  "Ask.Part.Fine.Plain": "Your {0} is fine: {1}, {2} below its limit.",
+  "Ask.Do.Airflow.Desktop": "Check airflow: clean dust from the case's fans and filters, and keep its vents clear.",
+  "Ask.Do.Airflow.Laptop": "Check airflow: clean dust from the vents, keep them clear, and use the laptop on a hard, flat surface, not a bed or sofa.",
+  "Ask.Up.GpuFitNote.Desktop": "A graphics card needs a free PCIe x16 slot, room in the case, and a power supply with enough watts and the right cables.",
+  "Ask.Up.GpuFitNote.Laptop": "A laptop's graphics can't be swapped; some models take an external graphics box over Thunderbolt or USB4. Check the maker's specs.",
+  "Ask.Up.Platform.Laptop": "On a laptop the processor can't be changed and memory is often soldered; check the maker's specs before you buy."
 }

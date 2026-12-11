@@ -22,7 +22,7 @@ public static class OfflineAssistant
     {
         Intent.Overall => Overall(f),
         Intent.WhyHot => WhyHot(f, q.Part),
-        Intent.PartOk => PartOk(f, q.Part ?? ComponentKind.Cpu),
+        Intent.PartOk => PartOk(f, q.Part ?? ComponentKind.Cpu, q.YesNo),
         Intent.WhatsUsing => WhatsUsing(f),
         Intent.InternetOk => Internet(f, wifiFocus: false),
         Intent.WifiSlow => Internet(f, wifiFocus: true),
@@ -42,6 +42,14 @@ public static class OfflineAssistant
     internal static EvidenceArg Word(HeatStatus s) => K($"Status.{s}");
 
     private static readonly ReplyLine Nothing = L("Ask.Do.Nothing");
+
+    /// <summary>Airflow advice worded for a desktop or a laptop (task 13).</summary>
+    internal static ReplyLine Airflow(PcFacts f) => L(f.Form switch
+    {
+        FormFactor.Desktop => "Ask.Do.Airflow.Desktop",
+        FormFactor.Laptop => "Ask.Do.Airflow.Laptop",
+        _ => "Ask.Do.Airflow",
+    });
 
     /// <summary>Parts that report a temperature, worst first (status, then least headroom).</summary>
     internal static IEnumerable<ComponentStatus> TempParts(PcFacts f) => f.Statuses
@@ -147,7 +155,7 @@ public static class OfflineAssistant
         ev.Add(spells > 0 ? L("Ask.Ev.SpellsWeek", N(spells)) : L("Ask.Ev.NoSpellsWeek"));
 
         var (todo, safety) = worst is { Status: >= HeatStatus.Hot } && TipFor(f, worst.ComponentId) is { } tip ? DoFromTip(tip)
-            : worst is { Status: >= HeatStatus.Hot } ? (L("Ask.Do.Airflow"), TipSafety.SafeForAnyone)
+            : worst is { Status: >= HeatStatus.Hot } ? (Airflow(f), TipSafety.SafeForAnyone)
             : (Nothing, TipSafety.SafeForAnyone);
         return new(Intent.Overall, true, headline, ev, L("Ask.Range.NowAndWeek"), todo, safety, []);
     }
@@ -191,7 +199,7 @@ public static class OfflineAssistant
         else if (s.Status >= HeatStatus.Warm && top is { } heavy && ProgramActivity.Level(heavy, f.TipSettings) == ProgramLevel.Heavy)
             (todo, safety) = (L("Ask.Do.HeavyProgram", T(heavy.Program)), TipSafety.SafeForAnyone);
         else if (s.Status >= HeatStatus.Hot && (s.Load ?? 100) < 30) (todo, safety) = (L("Ask.Do.IdleHot"), TipSafety.SafeForAnyone);
-        else if (s.Status >= HeatStatus.Hot) (todo, safety) = (L("Ask.Do.Airflow"), TipSafety.SafeForAnyone);
+        else if (s.Status >= HeatStatus.Hot) (todo, safety) = (Airflow(f), TipSafety.SafeForAnyone);
         else (todo, safety) = (Nothing, TipSafety.SafeForAnyone);
 
         return new(Intent.WhyHot, true, headline, ev, L(recent is null ? "Ask.Range.Now" : "Ask.Range.NowAndDay"), todo, safety, []);
@@ -207,7 +215,7 @@ public static class OfflineAssistant
         return p;
     }
 
-    private static AssistantReply PartOk(PcFacts f, ComponentKind kind)
+    private static AssistantReply PartOk(PcFacts f, ComponentKind kind, bool yesNo = false)
     {
         if (kind == ComponentKind.Memory) return MemoryOk(f);
         if (kind == ComponentKind.Gpu && f.DedicatedGpu is null && f.IntegratedGpu is not null)
@@ -220,7 +228,8 @@ public static class OfflineAssistant
         var head = s.Headroom ?? 0;
         var headline = s.Status switch
         {
-            HeatStatus.Fine => L("Ask.Part.Fine", Part(kind), C(temp), D(head)),
+            // "Yes, …" only when asked a yes/no question (task 13).
+            HeatStatus.Fine => L(yesNo ? "Ask.Part.Fine" : "Ask.Part.Fine.Plain", Part(kind), C(temp), D(head)),
             HeatStatus.Warm => L("Ask.Part.Warm", Part(kind), C(temp), D(head)),
             HeatStatus.Hot => L("Ask.Part.Hot", Part(kind), C(temp), D(head)),
             HeatStatus.Throttling => L("Ask.Part.Throttling", Part(kind), C(temp)),
@@ -236,7 +245,7 @@ public static class OfflineAssistant
         if (throttled > 0) ev.Add(L("Ask.Ev.ThrottledWeek", Sec(throttled)));
 
         var (todo, safety) = TipFor(f, s.ComponentId) is { } tip ? DoFromTip(tip)
-            : s.Status >= HeatStatus.Hot || throttled >= 60 ? (L("Ask.Do.Airflow"), TipSafety.SafeForAnyone)
+            : s.Status >= HeatStatus.Hot || throttled >= 60 ? (Airflow(f), TipSafety.SafeForAnyone)
             : (Nothing, TipSafety.SafeForAnyone);
         return new(Intent.PartOk, true, headline, ev, L("Ask.Range.NowAndWeek"), todo, safety, []);
     }
@@ -359,7 +368,7 @@ public static class OfflineAssistant
         var throttled = spells.Any(e => e.ThrottledSeconds > 0);
         var headline = spells.Count == 0 ? L("Ask.Recent.Calm") : L("Ask.Recent.Spells", N(spells.Count));
         return new(Intent.WhatHappened, true, headline, ev, L("Ask.Range.Day"),
-            throttled ? L("Ask.Do.Airflow") : Nothing, TipSafety.SafeForAnyone, []);
+            throttled ? Airflow(f) : Nothing, TipSafety.SafeForAnyone, []);
     }
 
     private static AssistantReply WhatHappenedAt(PcFacts f, DateTimeOffset at)
@@ -395,7 +404,7 @@ public static class OfflineAssistant
         var first = spells.FirstOrDefault();
         var headline = first is null ? L("Ask.When.Calm", At(at))
             : L("Ask.When.Hot", At(at), Part(first.Kind), At(first.Start), At(first.End), C(first.PeakTemperature));
-        var todo = spells.Any(e => e.ThrottledSeconds > 0) ? L("Ask.Do.Airflow") : Nothing;
+        var todo = spells.Any(e => e.ThrottledSeconds > 0) ? Airflow(f) : Nothing;
         return new(Intent.WhatHappened, true, headline, ev, range, todo, TipSafety.SafeForAnyone, []);
     }
 
@@ -433,7 +442,7 @@ public static class OfflineAssistant
         var notes = new List<ReplyLine>();
         if (asked is null) notes.Add(L("Ask.TempQ.AssumedPart", Part(kind)));
         return new(Intent.IsTempBad, true, headline, ev, L("Ask.Range.NowAndWeek"),
-            gap < 5 ? L("Ask.Do.Airflow") : Nothing, TipSafety.SafeForAnyone, notes);
+            gap < 5 ? Airflow(f) : Nothing, TipSafety.SafeForAnyone, notes);
     }
 
     private static AssistantReply Explain(PcFacts f, Term term)

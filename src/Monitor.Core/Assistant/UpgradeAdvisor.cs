@@ -52,7 +52,12 @@ public static class UpgradeAdvisor
                 : L("Ask.Up.DedicatedGpuPlain")));
             if (f.IntegratedGpu?.Get(SensorRole.GpuVramTotal) is { } shared)
                 info.Add(L("Ask.Ev.Integrated", Mb(shared)));
-            notes.Add(L("Ask.Up.GpuFitNote"));
+            notes.Add(L(f.Form switch
+            {
+                FormFactor.Desktop => "Ask.Up.GpuFitNote.Desktop",
+                FormFactor.Laptop => "Ask.Up.GpuFitNote.Laptop",
+                _ => "Ask.Up.GpuFitNote",
+            }));
         }
         else
         {
@@ -102,7 +107,7 @@ public static class UpgradeAdvisor
             return new(Intent.Upgrade, true, L("Ask.Up.None"), info, L("Ask.Range.Week"),
                 L("Ask.Do.Nothing"), TipSafety.SafeForAnyone, notes);
 
-        notes.Insert(0, L("Ask.Up.Platform"));
+        notes.Insert(0, L(f.Form == FormFactor.Laptop ? "Ask.Up.Platform.Laptop" : "Ask.Up.Platform"));
         var ev = picks.Select(p => p.Line).Concat(info).ToList();
         return new(Intent.Upgrade, true, L("Ask.Up.Top", K(picks[0].Label)), ev, L("Ask.Range.Week"),
             L("Ask.Do.Upgrade"), TipSafety.Careful, notes);

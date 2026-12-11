@@ -8,63 +8,140 @@ namespace PcHeatMonitor.Core.Assistant;
 /// <summary>
 /// Understands a typed question in English or Spanish by keywords (task 12, offline assistant). No AI: accents and
 /// punctuation are dropped, then the most specific pattern wins (a temperature, a time, a term, upgrades, internet,
-/// programs, heat, one part, the whole PC). Anything else is <see cref="Intent.Unknown"/>, and the app says so.
+/// programs, heat, one part, the whole PC).
+/// <para>
+/// Task 13: every match has a confidence. A part named in passing ("…when I unplug a USB drive") used to fall through
+/// to "is my drive OK?" and got "Yes, your drive is fine". Now a bare part mention is weak, questions about something
+/// the app doesn't measure (printers, passwords, sound…) lose confidence, and remarks about the assistant itself
+/// ("you didn't read my question") never match a topic. Below <see cref="Threshold"/> the answer is an honest
+/// "I'm not sure I understood", never a guess.
+/// </para>
 /// </summary>
 public static partial class QuestionParser
 {
+    /// <summary>Below this the question is <see cref="Intent.Unknown"/>.</summary>
+    public const double Threshold = 0.6;
+
     public static ParsedQuestion Parse(string text, DateTimeOffset now)
     {
         var raw = (text ?? "").Trim();
         var t = Normalize(raw);
-        if (t.Length == 0) return new(Intent.Unknown);
+        if (t.Length == 0) return new(Intent.Unknown, Confidence: 0);
+
+        var q = Classify(raw, t, now) with { YesNo = IsYesNo(raw, t), Usb = Has(t, " usb", "pendrive", "pen drive") };
+        var confidence = q.Confidence;
+        // About the assistant itself ("you didn't read my question", "wrong answer"): never a topic.
+        if (AboutTheAssistant(t)) confidence = Math.Min(confidence, 0.1);
+        // Something the app doesn't measure (a printer, a password, sound…): don't answer about parts instead.
+        else if (q.Intent is not (Intent.Crashes or Intent.General) && OffTopic(t)) confidence -= 0.5;
+
+        if (confidence >= Threshold) return q with { Confidence = confidence };
+        return new(Intent.Unknown, Confidence: Math.Max(0, confidence), Guess: q.Intent == Intent.Unknown ? null : q.Intent,
+            YesNo: q.YesNo, Usb: q.Usb);
+    }
+
+    private static ParsedQuestion Classify(string raw, string t, DateTimeOffset now)
+    {
         var part = FindPart(t);
 
         // "Is 88 °C bad?" / "¿88 grados es mucho?"
         if (FindTemperature(raw, t) is { } temp)
-            return new(Intent.IsTempBad, part, Temperature: temp);
+            return new(Intent.IsTempBad, part, Temperature: temp, Confidence: 1);
 
         // "What happened yesterday at 21:00?" / "¿Qué pasó ayer a las 21?"
         var at = FindTime(t, now);
         if (at is not null || Has(t, "what happened", "que paso", "que sucedio", "what went on", "earlier today", "last night", "anoche"))
             if (at is not null || !Has(t, "upgrade", "mejorar"))
-                return new(Intent.WhatHappened, part, At: at);
+                return new(Intent.WhatHappened, part, At: at, Confidence: 0.9);
 
         // "What does throttling mean?"
         if (FindTerm(t) is { } term && (Has(t, "mean", "meaning", "significa", "what is", "what s", "whats", "que es", "explain", "explica", "que quiere decir", "define")
-                                       || t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 3))
-            return new(Intent.Explain, part, Term: term);
+                                       || Words(t) <= 3))
+            return new(Intent.Explain, part, Term: term, Confidence: 0.9);
 
         if (Has(t, "upgrade", "conviene mejorar", "mejorar algo", "que le cambio", "que pieza", "mejorar mi pc", "mejorar la pc", "mejorar el", "mejorar la", "vale la pena", "should i buy", "comprar", "buy a", "buy more",
-                "more ram", "mas ram", "new gpu", "new graphics", "nueva placa", "placa de video nueva", "tarjeta grafica nueva", "worth it", "cambiar la", "cambiar el"))
-            return new(Intent.Upgrade, part);
+                "more ram", "mas ram", "new gpu", "new graphics", "nueva placa", "placa de video nueva", "tarjeta grafica nueva", "worth it", "cambiar la", "cambiar el",
+                "actualizar mi pc", "actualizar la pc", "actualizar la placa", "actualizar el procesador"))
+            return new(Intent.Upgrade, part, Confidence: 0.9);
 
         var wifi = Has(t, "wifi", "wi fi", "wireless", "inalambric", "senal", "signal");
         var slow = Has(t, "slow", "lento", "lenta", "laggy", "lag", "bad", "mal", "weak", "debil", "drops", "se corta", "cuts out");
-        if (wifi && slow) return new(Intent.WifiSlow);
-        if (wifi || Has(t, "internet", "connection", "conexion", "network", " red ", " wlan", "ping", "router", "modem", "online", "offline", "desconect", "disconnect"))
-            return new(Intent.InternetOk);
+        if (wifi && slow) return new(Intent.WifiSlow, Confidence: 0.9);
+        if (wifi || Has(t, "internet", "connection", "conexion", " red ", " wlan", "ping", "router", "modem"))
+            return new(Intent.InternetOk, Confidence: 0.8);
+        if (Has(t, "online", "offline", "desconect", "disconnect", "network"))
+            return new(Intent.InternetOk, Confidence: 0.6);
 
         if (Has(t, "what s using", "whats using", "what is using", "who is using", "que esta usando", "que usa", "que consume", "what uses", "which app", "which program",
-                "que programa", "que app", "programs", "programas", "apps ", "consuming", "eating", "hogging", "slow", "lento", "lenta", "laggy"))
-            return new(Intent.WhatsUsing, part);
+                "que programa", "que app", "consuming", "eating", "hogging"))
+            return new(Intent.WhatsUsing, part, Confidence: 0.9);
+        if (Has(t, "programs", "programas", "apps ", "slow", "lento", "lenta", "laggy"))
+            return new(Intent.WhatsUsing, part, Confidence: 0.7);
 
         if (Has(t, "hot", "heat", "caliente", "calienta", "calor", "temperatura", "temperature", "temps", "overheat", "sobrecalent", "fan", "ventilador",
                 "cooler", "noise", "noisy", "ruido", "loud"))
-            return part is not null && Has(t, " ok", "okay", "fine", "bien", "normal", "healthy", "sano") && !Has(t, "why", "por que")
-                ? new(Intent.PartOk, part)
-                : new(Intent.WhyHot, part);
+            return part is not null && StatusCue(t) && !Has(t, "why", "por que")
+                ? new(Intent.PartOk, part, Confidence: 0.8)
+                : new(Intent.WhyHot, part, Confidence: 0.8);
 
+        // A part on its own: "is my GPU OK?", "¿cómo anda el disco?", "my ssd?" are clear; a part named in passing in
+        // a longer sentence about something else is not.
         if (part is not null)
-            return new(Intent.PartOk, part);
+            return new(Intent.PartOk, part, Confidence: StatusCue(t) || Words(t) <= 3 ? 0.8 : 0.4);
 
         if (Has(t, "help", "ayuda", "what can you", "que podes", "que puedes", "que sabes"))
-            return new(Intent.Help);
+            return new(Intent.Help, Confidence: 0.9);
 
         if (Has(t, "how is my pc", "how s my pc", "hows my pc", "how is my computer", "is my pc ok", "is everything ok", "everything ok", "everything fine",
                 "all good", "status", "estado", "como esta mi", "como anda", "todo bien", "esta todo", "health", "salud", "esta bien mi pc", "my pc ok", "pc ok"))
-            return new(Intent.Overall);
+            return new(Intent.Overall, Confidence: 0.8);
 
-        return new(Intent.Unknown);
+        return new(Intent.Unknown, Confidence: 0);
+    }
+
+    private static int Words(string t) => t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+
+    /// <summary>Asking how something is ("OK?", "healthy", "¿anda bien?").</summary>
+    private static bool StatusCue(string t) => Has(t, " ok", "okay", "fine", "bien", "normal", "healthy", "sano", "how is", "how s ", "hows ", "como esta",
+        "como anda", "como va", "estado", "status", "check", "revisa", "working", "funciona", "health", "salud", "good", "alright", "all right");
+
+    /// <summary>Remarks and complaints about the assistant itself, in either language.</summary>
+    private static bool AboutTheAssistant(string t) => Has(t,
+        " you didn t", " you did not", " did you ", " you don t ", " you do not", " can t you", " cant you", " you re wrong", " youre wrong", " are you sure",
+        " your answer", " that s wrong", " thats wrong", " wrong answer", " not what i asked", " i didn t ask", " i did not ask", " i asked ", " you never",
+        " stupid", " useless", " dumb ", " who are you", " what are you", " read my question", " listen to me", " understand me", " understand my",
+        " no me entend", " no entend", " no leiste", " no lees", " no me lees", " no es lo que pregunte", " no pregunte", " te pregunte", " respuesta equivocada",
+        " estupid", " inutil", " sos un ", " eres un ", " quien sos", " quien eres", " que sos", " que eres", " mi pregunta", " no me escuch", " leiste");
+
+    /// <summary>Things the app doesn't measure. Crash and freeze words are their own topic (see <see cref="Intent.Crashes"/>).</summary>
+    private static bool OffTopic(string t)
+    {
+        if (Has(t, " printer", " impresora", "bluetooth", " mouse", " raton", "keyboard", "teclado", "headphone", "headset", "auricular", "speaker", "parlante",
+                "microphone", " mic ", "microfono", "webcam", "camera", "camara", "password", "contrasena", "virus", "malware", "hacked", "hacke", " email", " e mail",
+                " correo", "whatsapp", "excel", " battery", "bateria", "charger", "cargador", "touchpad", "trackpad", " bios", "windows update", "update windows",
+                "actualizar windows", "actualizacion de windows", " driver", "controlador", " usb", "pendrive", "pen drive", "flicker", "parpade", "black screen",
+                "pantalla negra", "wallpaper", "fondo de pantalla", "photo", " foto", "blue screen", "pantalla azul", "pantallazo", "bsod", "crash", "freez",
+                "se cuelga", "se tilda", "se congela", "reboot", "restart", "reinici", "se apaga sol", "shuts down", "shut down by", "turns off by"))
+            return true;
+        // "Sound" is off-topic unless it's the fans.
+        return Has(t, " sound", " audio", "sonido") && !Has(t, "fan", "ventilador", "cooler");
+    }
+
+    /// <summary>
+    /// Asked as a yes/no question ("Is my CPU OK?", "¿Está bien el disco?"), so an answer may start with "Yes,". Not for
+    /// "how / what / why…" questions.
+    /// </summary>
+    public static bool IsYesNo(string raw, string t)
+    {
+        var first = t.Trim().Split(' ', 2)[0];
+        string[] aux = ["is", "are", "am", "was", "were", "do", "does", "did", "can", "could", "should", "would", "will", "has", "have", "had", "may", "might",
+                        "must", "isn", "aren", "doesn", "don", "didn", "won", "shouldn", "esta", "es", "anda", "funciona", "tengo", "hay", "puedo", "conviene",
+                        "deberia", "debo", "va", "son", "estan", "necesito", "tiene", "sera", "andan"];
+        string[] wh = ["how", "what", "why", "when", "where", "which", "who", "whats", "hows", "como", "que", "por", "porque", "cual", "cuales", "cuando",
+                       "donde", "cuanto", "cuanta", "cuantos", "quien"];
+        if (aux.Contains(first)) return true;
+        if (wh.Contains(first)) return false;
+        return raw.Contains('?') && Has(t, " ok", "okay", "fine", "bien", "normal", "safe", "seguro", "healthy", "sano");
     }
 
     /// <summary>Lower case, no accents, punctuation → spaces, single spaces, padded so " ok" matches at the end.</summary>

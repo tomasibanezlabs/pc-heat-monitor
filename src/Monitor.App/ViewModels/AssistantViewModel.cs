@@ -224,6 +224,13 @@ public sealed class AssistantViewModel : ObservableObject
             var provider = smart is null ? null : _providerFactory(smart, _settings.Assistant.Model);
             var request = provider is null ? null : BuildRequest(text, facts);
             var turn = await AssistantService.AskAsync(parsed, request, facts, provider);
+            if (!turn.Offline.Understood)
+            {
+                // Task 13: never guess. Logged without the question (it may hold private words).
+                Log.Info($"Assistant: not sure (confidence {parsed.Confidence:0.00}, closest {parsed.Guess?.ToString() ?? "none"}); said so instead of guessing.");
+                if (!SmartOn)
+                    turn = turn with { Offline = turn.Offline with { Notes = [.. turn.Offline.Notes, ReplyLine.L("Ask.Unknown.Smart")], Action = ReplyAction.AssistantSettings } };
+            }
             if (provider is not null) Log.Info(turn.Error is { } err ? $"Assistant: Smarter answer failed ({err}), offline answer shown." : "Assistant: Smarter answer received.");
             var bubble = turn.Smart is { } s ? SmartBubble(s, turn.ProviderName!) : OfflineBubble(turn.Offline, turn.Error, turn.ProviderName);
             AddMessage(bubble, new ChatEntry(DateTimeOffset.Now, ChatRole.Assistant, bubble.PlainText, turn.Smart is not null));
@@ -297,7 +304,8 @@ public sealed class AssistantViewModel : ObservableObject
             _network is { Enabled: true } n ? n.State : null,
             [.. _tips.Current, .. _network?.Tips ?? []],
             _tips.Bottleneck,
-            _settings.Tips);
+            _settings.Tips,
+            FormFactorProbe.Current);
     }
 
     /// <summary>

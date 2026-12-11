@@ -592,7 +592,7 @@
   "Settings.Assistant.Web.Note": "Desactivado de fábrica. Cuesta aparte en Anthropic (US$10 cada 1000 búsquedas, como mucho 3 por pregunta).",
   "Settings.Assistant.Never": "Nunca se envía: tu nombre de usuario o de PC, rutas de carpetas, el nombre del Wi-Fi, números de serie ni direcciones MAC. El asistente solo responde; no puede cambiar nada.",
   "Ask.Help": "Puedo responder cosas como: por qué se calienta mi PC, si mi procesador está bien, qué está usando la PC, si mi internet anda bien, por qué el Wi-Fi está lento, qué pasó ayer a las 21:00, si conviene mejorar algo, qué significa throttling o si 88 °C es mucho. Probá una sugerencia de abajo.",
-  "Ask.Unknown": "Perdón, no lo entendí. Solo respondo con lo que mide esta app, así que no voy a adivinar. Probá una sugerencia de abajo, o preguntá por calor, programas, internet, los últimos 7 días o mejoras.",
+  "Ask.Unknown": "No sé si entendí bien. Puedo responder sobre temperaturas, programas, internet, mejoras y los últimos 7 días.",
   "Ask.Do.Nothing": "Por ahora no hay nada que hacer.",
   "Ask.Limit.Hardware": "informado por la pieza",
   "Ask.Limit.Default": "típico para este tipo de pieza",
@@ -756,5 +756,13 @@
   "Ask.Chip.Overall": "¿Está bien mi PC?",
   "Ask.Chip.Upgrade": "¿Conviene mejorar algo?",
   "Ask.Chip.Throttling": "¿Qué significa throttling?",
-  "Ask.Up.NoHistory": "Todavía no hay historial, así que esto solo mira el momento actual; volvé a preguntar después de unos días de uso normal."
+  "Ask.Up.NoHistory": "Todavía no hay historial, así que esto solo mira el momento actual; volvé a preguntar después de unos días de uso normal.",
+  "Ask.Unknown.Smart": "Activá las respuestas más inteligentes en Configuración → Asistente para cualquier pregunta.",
+  "Ask.Action.AssistantSettings": "Abrir Configuración → Asistente",
+  "Ask.Part.Fine.Plain": "Tu {0} está bien: {1}, {2} por debajo de su límite.",
+  "Ask.Do.Airflow.Desktop": "Revisá la ventilación: limpiá el polvo de los ventiladores y filtros del gabinete y dejá sus rejillas libres.",
+  "Ask.Do.Airflow.Laptop": "Revisá la ventilación: limpiá el polvo de las rejillas, dejalas libres y usá la notebook sobre una superficie dura y plana, no sobre la cama o el sillón.",
+  "Ask.Up.GpuFitNote.Desktop": "Una placa de video necesita una ranura PCIe x16 libre, lugar en el gabinete y una fuente con los watts y los cables necesarios.",
+  "Ask.Up.GpuFitNote.Laptop": "La parte gráfica de una notebook no se puede cambiar; algunos modelos aceptan una placa externa por Thunderbolt o USB4. Fijate en las especificaciones del fabricante.",
+  "Ask.Up.Platform.Laptop": "En una notebook el procesador no se puede cambiar y la memoria muchas veces viene soldada; fijate en las especificaciones del fabricante antes de comprar."
 }
