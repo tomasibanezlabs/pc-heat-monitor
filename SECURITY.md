@@ -80,6 +80,10 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
 
 - **Offline by default.** Answers are built on the PC from the app's own numbers (live readings, the last 7 days of
   history and hot spells, the Internet card). Nothing is sent, and the footer keeps saying "Nothing leaves this PC."
+- **Crash questions (since 0.2.0-beta.9)** read Windows' **System log** on the PC, as the signed-in user (no admin):
+  blue screens (event 1001, BugCheck) and unexpected restarts (Kernel-Power 41), last 30 days. Only the time, the kind
+  and the stop code are kept; the dump file path is never kept. "Open Reliability Monitor" just starts Windows'
+  `perfmon /rel`. Whether the PC is a desktop or a laptop comes from whether Windows reports a battery.
 - **"Smarter answers" is opt-in and off by default.** It uses Anthropic's API with the user's **own** key; the user
   pays Anthropic for what they use. When it's on, the footer says "Private, except assistant questions you send to
   Anthropic." and the panel shows an "AI on" badge.
@@ -87,7 +91,7 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
   has no network code**. One request per question (the SDK may retry once on a network error); 60 s timeout.
 - **What is sent:** the app's fixed instructions, the question, up to 6 earlier chat lines, and an anonymised
   summary: part models, temperatures, limits, loads, the last 7 days' averages and hot spells, internet quality
-  numbers, and active tips. **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
+  numbers, active tips, desktop or laptop, and the last 7 days' crash times and stop codes. **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
   (all also scrubbed from the question and earlier lines). Program names only if "Include program names" is ticked
   (off by default); otherwise they're replaced with `[program]`. "What will be sent ▸" shows the exact payload, and the
   first send shows it again and asks for confirmation.

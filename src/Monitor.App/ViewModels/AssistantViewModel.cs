@@ -97,6 +97,7 @@ public sealed class AssistantViewModel : ObservableObject
     private Dictionary<string, IReadOnlyList<HistoryPoint>> _week = new();
     private DateTimeOffset _slowFetched = DateTimeOffset.MinValue;
     private Task? _slowTask;
+    private CrashLog? _crashes;
 
     public AssistantViewModel(MonitorConnection connection, Tips.TipsCoordinator tips, Network.NetworkCoordinator? network, AppSettings settings,
         KeyStore? keys = null, ChatLog? log = null, Func<string, string, IAssistantProvider>? providerFactory = null)
@@ -305,7 +306,8 @@ public sealed class AssistantViewModel : ObservableObject
             [.. _tips.Current, .. _network?.Tips ?? []],
             _tips.Bottleneck,
             _settings.Tips,
-            FormFactorProbe.Current);
+            FormFactorProbe.Current,
+            _crashes);
     }
 
     /// <summary>
@@ -322,6 +324,8 @@ public sealed class AssistantViewModel : ObservableObject
 
     private async Task LoadSlowAsync()
     {
+        // Blue screens and unexpected restarts: Windows' System log, read here (task 13), off the UI thread.
+        _crashes = await Task.Run(() => CrashLogReader.Read(TimeSpan.FromDays(30)));
         if (_connection.Latest is not { } latest) { _slowFetched = DateTimeOffset.MinValue; return; }
         try
         {

@@ -140,6 +140,17 @@ public static class PcSummary
             ["hot_spells_last_7_days"] = spells,
         };
 
+        if (f.Form != FormFactor.Unknown) root["form_factor"] = f.Form == FormFactor.Laptop ? "laptop" : "desktop";
+        // Task 13: crashes from Windows' System log (time, kind, stop code only; never the dump file path).
+        if (f.Crashes is { Readable: true } crashes)
+            root["crashes_last_7_days"] = new JsonArray([.. crashes.Events.Where(e => e.At >= f.Now - OfflineAssistant.Week && e.At <= f.Now).Take(10)
+                .Select(e => (JsonNode)new JsonObject
+                {
+                    ["time_local"] = e.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
+                    ["kind"] = e.Kind == CrashKind.BlueScreen ? "blue_screen" : "restart_without_clean_shutdown",
+                    ["stop_code"] = e.StopCode,
+                })]);
+
         if (f.Bottleneck is { Kind: not Tips.BottleneckKind.None } b)
             root["last_minute_pattern"] = new JsonObject { ["kind"] = b.Kind.ToString(), ["gpu_load_pct"] = b.GpuLoad, ["cpu_total_pct"] = b.CpuTotal, ["busiest_core_pct"] = b.BusiestCore };
 

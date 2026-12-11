@@ -42,7 +42,25 @@ public static partial class QuestionParser
 
     private static ParsedQuestion Classify(string raw, string t, DateTimeOffset now)
     {
+        var q = ClassifyTopic(raw, t, now);
+        // General advice for what the app can't measure, added to the measured answer (task 13).
+        return FindAdvice(t, q.Intent) is { } advice ? q with { Advice = advice } : q;
+    }
+
+    private static ParsedQuestion ClassifyTopic(string raw, string t, DateTimeOffset now)
+    {
         var part = FindPart(t);
+
+        // "Why does my PC crash with a blue screen?" / "¿Por qué se reinicia sola?" (task 13: Windows' System log).
+        if (Has(t, "blue screen", "bluescreen", "pantalla azul", "pantallazo", "bsod", "crash", "stop code", "codigo de detencion", "minidump", "whea",
+                "se reinici", "reinicia sol", "reinicio sol", "random restart", "reboots", "rebooted", "restarts", "restarted", "shuts down by itself",
+                "shut down by itself", "turns off by itself", "turned off by itself", "shuts off", "shut off by itself", "turns off on its own", "shuts down on its own",
+                "se apaga sol", "se apago sol", "se colg", " cuelga", " colgo", " colgada", " tilda", " tildo", " tildada", " congela", "freez", " hangs", " hung "))
+            return new(Intent.Crashes, part, Confidence: 0.9);
+
+        // "Is it safe to leave my PC on overnight?", "how do I clean the dust?", "should I overclock?"
+        if (FindGeneral(t) is { } topic)
+            return new(Intent.General, part, Confidence: 0.8, Advice: topic);
 
         // "Is 88 °C bad?" / "¿88 grados es mucho?"
         if (FindTemperature(raw, t) is { } temp)
@@ -65,7 +83,8 @@ public static partial class QuestionParser
             return new(Intent.Upgrade, part, Confidence: 0.9);
 
         var wifi = Has(t, "wifi", "wi fi", "wireless", "inalambric", "senal", "signal");
-        var slow = Has(t, "slow", "lento", "lenta", "laggy", "lag", "bad", "mal", "weak", "debil", "drops", "se corta", "cuts out");
+        var slow = Has(t, "slow", "lento", "lenta", "laggy", "lag", "bad", "mal", "weak", "debil", "drops", "dropping", " corta", " se cae", "cuts out",
+            "desconect", "disconnect");
         if (wifi && slow) return new(Intent.WifiSlow, Confidence: 0.9);
         if (wifi || Has(t, "internet", "connection", "conexion", " red ", " wlan", "ping", "router", "modem"))
             return new(Intent.InternetOk, Confidence: 0.8);
@@ -98,6 +117,32 @@ public static partial class QuestionParser
 
         return new(Intent.Unknown, Confidence: 0);
     }
+
+    /// <summary>A topic answered only with general advice (nothing to measure).</summary>
+    private static AdviceTopic? FindGeneral(string t)
+    {
+        if (Has(t, "overclock", "undervolt", " xmp", " expo ", " oc "))
+            return AdviceTopic.Overclock;
+        if (Has(t, "clean", "limpi", "dust", "polvo", "thermal paste", "pasta termica", "compressed air", "aire comprimido", "open the case", "open my pc",
+                "abrir el gabinete", "abrir la pc", "repaste"))
+            return AdviceTopic.CleanInside;
+        if (Has(t, "leave it on", "leave my pc on", "leave the pc on", "leave my computer on", "leave the computer on", "left on", "all night", "overnight",
+                " 24 7", "dejar prendid", "dejarla prendid", "dejarlo prendid", "dejar encendid", "toda la noche", "sleep or shut down", "shut down or sleep",
+                "apagar o suspender", "suspender o apagar", "turn it off at night", "apagarla de noche", "apagar la pc de noche", "turn off my pc every"))
+            return AdviceTopic.LeaveOn;
+        return null;
+    }
+
+    /// <summary>General advice to add under a measured answer: slow PC, fan noise, Wi-Fi drops.</summary>
+    private static AdviceTopic? FindAdvice(string t, Intent intent) => intent switch
+    {
+        Intent.WhatsUsing when Has(t, "slow", "lento", "lenta", "laggy", " lag", "tarda", "se traba", "takes forever") => AdviceTopic.SlowPc,
+        Intent.WhyHot or Intent.PartOk when Has(t, "fan", "ventilador", "cooler") && Has(t, "noise", "noisy", "loud", "ruido", "suena", "zumb", "fuerte", "sound", "sonido")
+            => AdviceTopic.FanNoise,
+        Intent.WifiSlow or Intent.InternetOk when Has(t, "drop", "disconnect", "desconect", " corta", " se cae", "cuts out")
+            => AdviceTopic.WifiDrops,
+        _ => null,
+    };
 
     private static int Words(string t) => t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 

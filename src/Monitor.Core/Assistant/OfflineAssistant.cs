@@ -18,8 +18,17 @@ public static class OfflineAssistant
     /// <summary>Hot spells and history the answers look at ("this week").</summary>
     public static readonly TimeSpan Week = TimeSpan.FromDays(7);
 
-    public static AssistantReply Answer(ParsedQuestion q, PcFacts f) => q.Intent switch
+    public static AssistantReply Answer(ParsedQuestion q, PcFacts f)
     {
+        var r = Topic(q, f);
+        // Slow PC, fan noise, Wi-Fi drops: the measured answer, then general advice labelled "not measured" (task 13).
+        return q.Advice is { } a && r.Understood && q.Intent != Intent.General ? r with { Advice = AdviceLines(a) } : r;
+    }
+
+    private static AssistantReply Topic(ParsedQuestion q, PcFacts f) => q.Intent switch
+    {
+        Intent.Crashes => Crashes(f, q.Usb),
+        Intent.General when q.Advice is { } topic => General(f, topic),
         Intent.Overall => Overall(f),
         Intent.WhyHot => WhyHot(f, q.Part),
         Intent.PartOk => PartOk(f, q.Part ?? ComponentKind.Cpu, q.YesNo),
@@ -33,6 +42,88 @@ public static class OfflineAssistant
         Intent.Help => new(Intent.Help, true, L("Ask.Help"), [], null, null, null, []),
         _ => new(Intent.Unknown, false, L("Ask.Unknown"), [], null, null, null, []),
     };
+
+    // ------------------------------------------------------------------ crashes and general advice (task 13)
+
+    /// <summary>
+    /// Blue screens and unexpected restarts from Windows' System log, last 7 days: counts, times, stop codes, and a hot
+    /// spell at the same moment if there was one. Never a cause the log doesn't show; never a link to USB (not logged).
+    /// </summary>
+    private static AssistantReply Crashes(PcFacts f, bool usb)
+    {
+        var notes = new List<ReplyLine>();
+        if (usb) notes.Add(L("Ask.Crash.Note.Usb"));
+        if (f.Crashes is not { Readable: true } log)
+            return new(Intent.Crashes, true, L("Ask.Crash.Unreadable"), [], null, CrashTodo(f), TipSafety.SafeForAnyone, notes) { Action = ReplyAction.ReliabilityMonitor };
+
+        var week = log.Events.Where(e => e.At >= f.Now - Week && e.At <= f.Now).OrderByDescending(e => e.At).ToList();
+        var blue = week.Count(e => e.Kind == CrashKind.BlueScreen);
+        var restarts = week.Count - blue;
+        var headline = blue > 0 ? L(blue == 1 ? "Ask.Crash.Blue.One" : "Ask.Crash.Blue.Many", N(blue))
+            : restarts > 0 ? L(restarts == 1 ? "Ask.Crash.Restart.One" : "Ask.Crash.Restart.Many", N(restarts))
+            : L("Ask.Crash.None");
+
+        var ev = new List<ReplyLine>();
+        if (blue > 0 && restarts > 0) ev.Add(L(restarts == 1 ? "Ask.Crash.Ev.AlsoRestart.One" : "Ask.Crash.Ev.AlsoRestart.Many", N(restarts)));
+        foreach (var e in week.Take(3))
+        {
+            ev.Add(e.Kind == CrashKind.UnexpectedRestart ? L("Ask.Crash.Ev.Restart", At(e.At))
+                : e.StopCode is not { } code ? L("Ask.Crash.Ev.BlueNoCode", At(e.At))
+                : CrashLogBuilder.StopCodeName(code) is { } name ? L("Ask.Crash.Ev.BlueNamed", At(e.At), T(code), T(name))
+                : L("Ask.Crash.Ev.Blue", At(e.At), T(code)));
+            var hot = f.Episodes.FirstOrDefault(h => e.At >= h.Start - TimeSpan.FromMinutes(2) && e.At <= h.End + TimeSpan.FromMinutes(2));
+            if (hot is not null) ev.Add(L("Ask.Crash.Ev.Hot", Part(hot.Kind), C(hot.PeakTemperature)));
+        }
+        if (week.Count > 3) ev.Add(L("Ask.Crash.Ev.More", N(week.Count - 3)));
+        var codes = week.Where(e => e.Kind == CrashKind.BlueScreen && e.StopCode is not null).Select(e => e.StopCode!).Distinct().ToList();
+        if (blue >= 2 && codes.Count == 1 && week.Count(e => e.StopCode == codes[0]) == blue) ev.Add(L("Ask.Crash.Ev.SameCode", T(codes[0])));
+        if (week.Count == 0 && log.Events.Where(e => e.At < f.Now - Week).OrderByDescending(e => e.At).FirstOrDefault() is { } last)
+            ev.Add(L("Ask.Crash.Ev.Last", At(last.At)));
+        if (week.Count > 0) notes.Insert(0, L("Ask.Crash.Note.Cause"));
+
+        return new(Intent.Crashes, true, headline, ev, L("Ask.Range.CrashLog"), week.Count > 0 ? CrashTodo(f) : L("Ask.Do.CrashNone"),
+            TipSafety.SafeForAnyone, notes) { Action = ReplyAction.ReliabilityMonitor };
+    }
+
+    private static ReplyLine CrashTodo(PcFacts f) => L("Ask.Do.Crash", K(f.Form switch
+    {
+        FormFactor.Desktop => "Ask.Maker.Desktop",
+        FormFactor.Laptop => "Ask.Maker.Laptop",
+        _ => "Ask.Maker.Any",
+    }));
+
+    internal static IReadOnlyList<ReplyLine> AdviceLines(AdviceTopic t) => [L($"Ask.Gen.{t}.1"), L($"Ask.Gen.{t}.2"), L($"Ask.Gen.{t}.3")];
+
+    /// <summary>Safety of a general-advice topic (overclocking and repasting can void a warranty).</summary>
+    internal static TipSafety AdviceSafety(AdviceTopic t) => t switch
+    {
+        AdviceTopic.Overclock => TipSafety.ExpertWarrantyRisk,
+        AdviceTopic.CleanInside => TipSafety.Careful,
+        _ => TipSafety.SafeForAnyone,
+    };
+
+    /// <summary>
+    /// A question the app can't measure: short general advice, labelled "not measured". Where this PC's numbers help
+    /// (overclocking, cleaning), the current temperatures and this week's hot spells come first.
+    /// </summary>
+    private static AssistantReply General(PcFacts f, AdviceTopic topic)
+    {
+        var ev = new List<ReplyLine>();
+        if (topic is AdviceTopic.Overclock or AdviceTopic.CleanInside)
+        {
+            foreach (var s in TempParts(f).Where(s => !(s.Kind == ComponentKind.Gpu && PcFacts.IsIntegratedGpu(f.Component(s.ComponentId)))).Take(2))
+                ev.Add(s.Headroom is { } h
+                    ? h >= 0 ? L("Ask.Ev.PartTemp", K($"Part.Short.{s.Kind}"), C(s.Temperature!.Value), D(h))
+                             : L("Ask.Ev.PartTempOver", K($"Part.Short.{s.Kind}"), C(s.Temperature!.Value), D(-h))
+                    : L("Ask.Ev.PartTempNoLimit", K($"Part.Short.{s.Kind}"), C(s.Temperature!.Value)));
+            var spells = Spells(f, null, Week);
+            ev.Add(spells.Count > 0 ? L("Ask.Ev.SpellsWeek", N(spells.Count)) : L("Ask.Ev.NoSpellsWeek"));
+        }
+        return new(Intent.General, true, L($"Ask.Gen.{topic}.Title"), ev, ev.Count > 0 ? L("Ask.Range.NowAndWeek") : null, null, AdviceSafety(topic), [])
+        {
+            Advice = AdviceLines(topic),
+        };
+    }
 
     // ------------------------------------------------------------------ helpers
 
