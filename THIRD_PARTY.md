@@ -2,7 +2,7 @@
 
 PC Heat Monitor's own code is MIT-licensed (see `LICENSE`). It uses these components, unmodified.
 Versions are pinned in `Directory.Packages.props` (direct) or resolved from them (transitive), listed from
-`dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25; Anthropic SDK added 2026-12-10.
+`dotnet list package --include-transitive` for the two shipped programs. Checked 2026-11-25; Anthropic SDK added 2026-12-10; optional AI services listed 2026-12-11.
 
 ## Original artwork
 
@@ -31,7 +31,7 @@ Versions are pinned in `Directory.Packages.props` (direct) or resolved from them
 | System.Management | 10.0.15 | MIT | Hardware information (WMI) | https://github.com/dotnet/dotnet |
 | System.CodeDom, System.Configuration.ConfigurationManager, System.Diagnostics.EventLog, System.IO.Ports (+ runtime.native packages), System.Security.Cryptography.ProtectedData, System.ServiceProcess.ServiceController | 10.0.15 (System.IO.Ports 10.0.3) | MIT | Dependencies of the above | https://github.com/dotnet/dotnet |
 | System.IO.FileSystem.AccessControl | 5.0.0 | MIT | Dependency of LibreHardwareMonitorLib | https://github.com/dotnet/runtime |
-| Anthropic (official C# SDK) | 13.18.0 | Apache-2.0 | Optional "Smarter answers" in the assistant (tray app only; loaded only when used) | https://github.com/anthropics/anthropic-sdk-csharp |
+| Anthropic (official C# SDK) | 13.18.0 | Apache-2.0 | Optional "Smarter answers" with Claude in the assistant (tray app only; loaded only when used) | https://github.com/anthropics/anthropic-sdk-csharp |
 | Microsoft.Extensions.AI.Abstractions (via Anthropic) | 10.5.1 | MIT | Dependency of the Anthropic SDK | https://github.com/dotnet/extensions |
 
 ## Not shipped
@@ -44,3 +44,16 @@ Versions are pinned in `Directory.Packages.props` (direct) or resolved from them
 
 History graphs are drawn with plain WPF (no charting library). The fonts are the ones Windows already has
 (Segoe UI); the website uses the visitor's system fonts, so no font files are bundled.
+
+## Optional AI services (not bundled; the user's own account)
+
+"Smarter answers" in the assistant (off by default) can use one of these, chosen in "Connect a smarter assistant".
+No extra package is shipped for them: Groq, Gemini and Ollama are called with .NET's own `HttpClient`, Claude with the
+Anthropic SDK above. Each one's terms apply to what the user sends it. Checked 2026-12-11.
+
+| Service | What it is | Terms / data use |
+|---|---|---|
+| Groq | Cloud AI, free tier without a card | https://console.groq.com/docs/your-data |
+| Google Gemini API | Cloud AI, free tier (Google may use free-tier content to improve its products) | https://ai.google.dev/gemini-api/terms |
+| Ollama | A separate free app (MIT) the user installs from ollama.com; runs models on this PC | https://github.com/ollama/ollama/blob/main/LICENSE |
+| Anthropic Claude API | Cloud AI, paid, with the user's own key | https://www.anthropic.com/legal/commercial-terms |

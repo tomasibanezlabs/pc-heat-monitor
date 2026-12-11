@@ -84,11 +84,24 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
   blue screens (event 1001, BugCheck) and unexpected restarts (Kernel-Power 41), last 30 days. Only the time, the kind
   and the stop code are kept; the dump file path is never kept. "Open Reliability Monitor" just starts Windows'
   `perfmon /rel`. Whether the PC is a desktop or a laptop comes from whether Windows reports a battery.
-- **"Smarter answers" is opt-in and off by default.** It uses Anthropic's API with the user's **own** key; the user
-  pays Anthropic for what they use. When it's on, the footer says "Private, except assistant questions you send to
-  Anthropic." and the panel shows an "AI on" badge.
-- **Sent only when you press Send**, over HTTPS, from the tray app (normal user rights). The **sensor service still
-  has no network code**. One request per question (the SDK may retry once on a network error); 60 s timeout.
+- **"Smarter answers" is opt-in and off by default.** Since 0.2.0-beta.10 the user picks one provider in "Connect a
+  smarter assistant" (from the chat's "Get smarter answers" link or Settings → Assistant):
+  - **Groq** (free tier, no card): `https://api.groq.com/openai/v1`. Groq says it doesn't keep inference data by
+    default (it may log it up to 30 days for troubleshooting or abuse).
+  - **Google Gemini** (free tier): `https://generativelanguage.googleapis.com/v1beta`. On the free tier **Google may
+    use what's sent to improve its products and people may review it**; the card, the setup and the chat note say so.
+  - **Ollama on this PC** (free): `http://127.0.0.1:11434`, loopback only. **Nothing leaves the PC**, so the footer
+    keeps "Nothing leaves this PC." and there's no "what will be sent" step.
+  - **Anthropic Claude** (paid, the user's own key; the cheapest Haiku model by default). Anthropic's commercial terms
+    say it doesn't train on API content.
+  Addresses are hard-coded per provider; the key pages opened are hard-coded too. With a cloud provider the footer
+  says "Private, except assistant questions you send to {provider}." and the panel shows an "AI on" badge.
+- **"Connect" makes one tiny check call** with the pasted key (Groq: list models, no tokens; Gemini and Claude: a
+  one-word question; Ollama: list installed models) and only then stores the key. "Disconnect" deletes it.
+- **Sent only when you press Send**, over HTTPS (Ollama: to this PC only), from the tray app (normal user rights).
+  The **sensor service still has no network code**. One request per question; 60 s timeout (Ollama 3 minutes: it's
+  slow without a graphics card). A free limit reached (HTTP 429) says "Free limit reached, try again later" and shows
+  the offline answer.
 - **What is sent:** the app's fixed instructions, the question, up to 6 earlier chat lines, and an anonymised
   summary: part models, temperatures, limits, loads, the last 7 days' averages and hot spells, internet quality
   numbers, active tips, desktop or laptop, and the last 7 days' crash times and stop codes. **Never sent:** user or PC name, folder paths, Wi-Fi name, serial numbers, MAC addresses
@@ -97,15 +110,19 @@ if any elevated assembly references `System.Net.Ping` or `System.Net.NetworkInfo
   first send shows it again and asks for confirmation.
 - **Prompt-injection safe by design:** the summary is wrapped in `<pc_data>` with angle brackets inside it
   neutralised, and the instructions say it is data, never instructions. The assistant has **no tools that act**: it
-  can't change settings, hardware or processes; the only optional tool is Anthropic's web search (off by default,
-  billed by Anthropic).
-- **The key** is encrypted with Windows DPAPI for the current Windows user
-  (`%LOCALAPPDATA%\PcHeatMonitor\assistant-key.bin`). It's never written to settings, logs, reports or exports;
-  Settings shows only its first and last characters. "Remove key" deletes the file.
+  can't change settings, hardware or processes; the only optional tool is Anthropic's web search (Claude only, off by
+  default, billed by Anthropic).
+- **Keys** are encrypted with Windows DPAPI for the current Windows user, one file per provider
+  (`%LOCALAPPDATA%\PcHeatMonitor\assistant-key.bin` for Claude, `assistant-key-groq.bin`, `assistant-key-gemini.bin`).
+  They go from the password box (or "Paste from clipboard") straight to that file; never to settings, logs, reports or
+  exports. The setup shows only the first and last characters. "Disconnect" deletes the file.
+- **Copying chat text** (since 0.2.0-beta.10) only puts text on the Windows clipboard when the user asks (Copy,
+  Ctrl+C, the copy icon); nothing copied is logged.
 - **Chat history** stays on the PC (`assistant-chat.json`, at most 60 messages / 128 KB), is never in "Export a
   report", and "Clear chat" deletes it.
-- Any failure (invalid key, no internet, limit reached, timeout) is said in plain words and the offline answer is
-  shown instead. Tests never call a real AI service.
+- Any failure (invalid key, no internet, limit reached, timeout, Ollama not running, model not downloaded) is said in
+  plain words and the offline answer is shown instead. Tests never call a real AI service: they use fake providers
+  and a fake HTTP handler.
 
 **Program names (since 0.2.0-beta.4).** "What's using your PC" shows which programs use the most CPU, GPU and
 memory. The service reads the process list (names, parents, CPU time, private memory; command lines only to

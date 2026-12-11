@@ -27,8 +27,9 @@ overheats or slows itself down, and tells you which program heated it up. In Eng
   notification when the connection drops for real, and one when it's back. "Run a speed test" opens a website.
 - **"Ask about your PC":** a chat panel (bottom-right button, or the tray menu) that answers "why is my PC hot?",
   "what's using it?", "is my Wi-Fi OK?", "what happened yesterday at 21:00?" or "should I upgrade?" from this PC's
-  own numbers: evidence first, then what to do and how safe it is. Offline, in English and Spanish. Optional
-  "Smarter answers" use Anthropic's AI with your own key (off by default).
+  own numbers: evidence first, then what to do and how safe it is. Offline, in English and Spanish. Select and copy
+  any message. Optional "Smarter answers" (off by default): connect a free AI (Groq or Google Gemini, no card), a
+  private one that runs on this PC (Ollama) or Anthropic's Claude (paid, your own key) in three short steps.
 - **Read-only:** it never changes fan speeds, clocks, voltages or power settings.
 
 | Tray | Tips | Notification |
@@ -88,8 +89,9 @@ network request is "Check for updates" in About, which **runs only when you clic
 latest release. The Internet card uses what Windows already knows plus a tiny ping to your own router, which stays in
 your home network; pinging the internet itself (`1.1.1.1` by default) is an option, **off by default**. Wi-Fi names
 are never logged or exported ([SECURITY.md](SECURITY.md)). The assistant answers offline; "Smarter answers" (off by
-default) sends your question and an anonymised summary to Anthropic only when you press Send, after showing you
-exactly what will be sent, and the footer says so while it's on. "Export a report" makes an anonymised summary (parts by type, temperatures, limits, tips;
+default) sends your question and an anonymised summary to the provider you connected (Groq, Google or Anthropic)
+only when you press Send, after showing you exactly what will be sent, and the footer says so while it's on. With
+the AI on this PC (Ollama) nothing leaves the PC. "Export a report" makes an anonymised summary (parts by type, temperatures, limits, tips;
 no names, programs or file paths) that you can share if you want help.
 
 ## Antivirus and SmartScreen
