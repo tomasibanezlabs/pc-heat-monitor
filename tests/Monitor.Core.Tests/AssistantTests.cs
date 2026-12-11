@@ -398,6 +398,7 @@ public partial class AssistantTests
             if (fail is { } e) throw new ProviderException(e);
             return Task.FromResult(answer?.Invoke() ?? "");
         }
+        public Task TestAsync(CancellationToken cancellationToken) => fail is { } e ? throw new ProviderException(e) : Task.CompletedTask;
     }
 
     [Theory]

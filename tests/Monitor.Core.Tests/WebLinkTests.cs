@@ -26,13 +26,18 @@ public class WebLinkTests
 
     [Fact]
     public void Every_link_is_https_on_the_website() =>
-        Assert.All(Enum.GetValues<WebLink>().Where(l => l is not WebLink.SpeedTest and not WebLink.AnthropicKeys),
+        Assert.All(Enum.GetValues<WebLink>().Where(l => l is not WebLink.SpeedTest),
             l => Assert.StartsWith("https://pcheatmonitor.netlify.app/", WebLinks.Url(l, "en")));
 
-    /// <summary>Task 12: "Get a key from Anthropic" in Settings → Assistant opens Anthropic's own key page (HTTPS).</summary>
+    /// <summary>Task 14: "Get my free key" opens each provider's own key page (hard-coded, HTTPS).</summary>
     [Fact]
-    public void The_key_link_opens_anthropics_own_key_page() =>
-        Assert.Equal("https://platform.claude.com/settings/keys", WebLinks.Url(WebLink.AnthropicKeys, "es"));
+    public void The_key_links_open_each_providers_own_key_page()
+    {
+        Assert.Equal("https://console.groq.com/keys", Core.Assistant.AiProviders.Groq.KeyUrl);
+        Assert.Equal("https://aistudio.google.com/apikey", Core.Assistant.AiProviders.Gemini.KeyUrl);
+        Assert.Equal("https://ollama.com/download/windows", Core.Assistant.AiProviders.Ollama.KeyUrl);
+        Assert.Equal("https://platform.claude.com/settings/keys", Core.Assistant.AiProviders.Claude.KeyUrl);
+    }
 
     [Fact]
     public void The_speed_test_link_comes_from_Directory_Build_props_and_is_https()

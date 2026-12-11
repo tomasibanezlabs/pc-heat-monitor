@@ -8,12 +8,33 @@ using PcHeatMonitor.Core.Assistant;
 
 namespace PcHeatMonitor.App.Assistant;
 
-/// <summary>Settings → Assistant (task 12). "Smarter answers" and everything under it is off by default.</summary>
+/// <summary>Settings → Assistant (task 12, 14). "Smarter answers" and everything under it is off by default.</summary>
 public sealed class AssistantSettings
 {
-    /// <summary>Send questions to the cloud AI (with the user's own key). Off by default.</summary>
+    /// <summary>A smarter assistant is connected and used (set by the setup's "Connect", cleared by "Disconnect"). Off by default.</summary>
     public bool SmarterAnswers { get; set; }
-    public string Model { get; set; } = AssistantModels.Opus;
+
+    /// <summary>
+    /// Which provider (task 14). Default Claude only so settings from beta.8/9 (Claude was the only one) keep working;
+    /// the setup suggests Groq to new users, and nothing is used until <see cref="SmarterAnswers"/> is on.
+    /// </summary>
+    public AiProvider Provider { get; set; } = AiProvider.Claude;
+
+    /// <summary>The model picked under "Advanced ▸", per provider (key = provider name). Missing = the provider's default.</summary>
+    public Dictionary<string, string> Models { get; set; } = [];
+
+    /// <summary>Before task 14: the Claude model. Opus was the default then, so only an explicit Sonnet/Haiku carries over.</summary>
+    public string? Model { get; set; }
+
+    public string ModelFor(AiProvider p)
+    {
+        var info = AiProviders.Get(p);
+        if (Models.TryGetValue(p.ToString(), out var m) && (info.Models.Any(x => x.Id == m) || (p == AiProvider.Ollama && m.Length > 0))) return m;
+        if (p == AiProvider.Claude && Model is AiProviders.ClaudeSonnet or AiProviders.ClaudeHaiku) return Model;
+        return info.DefaultModel;
+    }
+
+    public void SetModel(AiProvider p, string model) => Models[p.ToString()] = model;
     /// <summary>Program names in what's sent. Off by default.</summary>
     public bool IncludeProgramNames { get; set; }
     /// <summary>Let the AI search the web (current prices). Costs extra at the provider. Off by default.</summary>
@@ -42,6 +63,10 @@ public static class AssistantEvents
 public sealed class KeyStore(string? path = null)
 {
     public string FilePath { get; } = path ?? Path.Combine(AssistantPaths.Folder, "assistant-key.bin");
+
+    /// <summary>One key file per provider (task 14). Claude keeps beta.8/9's file name, so a stored key still works.</summary>
+    public static KeyStore For(AiProvider p) =>
+        new(Path.Combine(AssistantPaths.Folder, p == AiProvider.Claude ? "assistant-key.bin" : $"assistant-key-{p.ToString().ToLowerInvariant()}.bin"));
 
     // Not a secret: it only ties the blob to this app, so another program using plain DPAPI can't read it by accident.
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("PcHeatMonitor.Assistant.v1");
@@ -82,7 +107,7 @@ public sealed class KeyStore(string? path = null)
     }
 
     /// <summary>"sk-ant-…" shown as "sk-ant-…1a2b" so the user can tell which key is stored without revealing it.</summary>
-    public static string Mask(string key) => key.Length <= 10 ? "••••" : $"{key[..7]}…{key[^4..]}";
+    public static string Mask(string key) => key.Length <= 10 ? "••••" : $"{key[..Math.Min(7, key.Length / 3)]}…{key[^4..]}";
 }
 
 /// <summary>One line of the saved chat: who said it, when, and the text as shown.</summary>

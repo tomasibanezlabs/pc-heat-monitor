@@ -215,8 +215,12 @@ public sealed record AssistantRequest(string System, IReadOnlyList<ChatTurn> Mes
     }
 }
 
-/// <summary>Why a Smarter answer didn't come back. The app says it plainly and shows the offline answer instead.</summary>
-public enum ProviderError { InvalidKey, NoInternet, LimitReached, Busy, Timeout, Refused, Other }
+/// <summary>
+/// Why a Smarter answer didn't come back. The app says it plainly and shows the offline answer instead. Task 14:
+/// <see cref="NotRunning"/> (Ollama isn't running on this PC) and <see cref="ModelMissing"/> (the local model isn't
+/// downloaded yet).
+/// </summary>
+public enum ProviderError { InvalidKey, NoInternet, LimitReached, Busy, Timeout, Refused, Other, NotRunning, ModelMissing }
 
 public sealed class ProviderException(ProviderError error, string? detail = null, Exception? inner = null)
     : Exception(detail ?? error.ToString(), inner)
@@ -224,14 +228,20 @@ public sealed class ProviderException(ProviderError error, string? detail = null
     public ProviderError Error { get; } = error;
 }
 
-/// <summary>A cloud AI provider. Only Anthropic today; the interface lets others be added later.</summary>
+/// <summary>An AI provider (task 14: Groq, Google Gemini, Ollama on this PC, Anthropic Claude).</summary>
 public interface IAssistantProvider
 {
-    /// <summary>Shown in the footer, the badge and the preview ("Anthropic").</summary>
+    /// <summary>Shown in the footer, the badge and the preview ("Groq").</summary>
     string Name { get; }
 
     /// <summary>Sends the request once. Throws <see cref="ProviderException"/> on any failure.</summary>
     Task<string> AskAsync(AssistantRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The setup's "Connect" check: the smallest call that proves the key (or the local model) works. Throws
+    /// <see cref="ProviderException"/> with the reason when it doesn't.
+    /// </summary>
+    Task TestAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>An answer to show: always the offline one; plus the Smarter one when it worked, or why it didn't.</summary>

@@ -20,7 +20,7 @@ public sealed class AnthropicProvider(string apiKey, string model) : IAssistantP
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60);
 
     /// <summary>Models with the server-side refusal fallback ("default" routing). Haiku 5.5 has none.</summary>
-    private static bool HasServerFallback(string m) => m is AssistantModels.Opus or AssistantModels.Sonnet;
+    private static bool HasServerFallback(string m) => m is AiProviders.ClaudeOpus or AiProviders.ClaudeSonnet;
 
     public async Task<string> AskAsync(AssistantRequest request, CancellationToken cancellationToken)
     {
@@ -61,6 +61,23 @@ public sealed class AnthropicProvider(string apiKey, string model) : IAssistantP
         catch (Exception ex) { throw Map(ex); }
     }
 
+    /// <summary>The setup's check (task 14): one tiny message, at most 1 token back (a fraction of a US cent).</summary>
+    public async Task TestAsync(CancellationToken cancellationToken)
+    {
+        var client = new AnthropicClient { ApiKey = apiKey, MaxRetries = 0, Timeout = TimeSpan.FromSeconds(30) };
+        try
+        {
+            await client.Beta.Messages.Create(new MessageCreateParams
+            {
+                Model = model,
+                MaxTokens = 1,
+                Messages = [new BetaUserMessageParam { Content = "OK?" }],
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (Exception ex) { throw Map(ex); }
+    }
+
     /// <summary>SDK errors → the plain reasons the panel shows. Most specific first (the 5xx class also covers 529).</summary>
     internal static ProviderException Map(Exception ex) => ex switch
     {
@@ -73,33 +90,4 @@ public sealed class AnthropicProvider(string apiKey, string model) : IAssistantP
         OperationCanceledException or TimeoutException => new(ProviderError.Timeout, null, ex),
         _ => new(ProviderError.Other, ex.GetType().Name, ex),
     };
-}
-
-/// <summary>The models offered in Settings (IDs and prices from platform.claude.com/docs, checked 2026-12-10).</summary>
-/// <summary>A model the user can pick, with its list price in USD per million tokens.</summary>
-public sealed record AssistantModel(string Id, string Short, double InputPerMTok, double OutputPerMTok);
-
-/// <summary>
-/// The models offered in Settings → Assistant and their prices. Source: platform.claude.com/docs/en/about-claude/pricing,
-/// checked 2026-12-10. Prices change: the settings text says so and shows the date.
-/// </summary>
-public static class AssistantModels
-{
-    public const string Opus = "claude-opus-5-5";
-    public const string Sonnet = "claude-sonnet-5-5";
-    public const string Haiku = "claude-haiku-5-5";
-    public const string PricesCheckedOn = "2026-12-10";
-
-    public static readonly AssistantModel[] All =
-    [
-        new(Opus, "Opus", 4, 20),
-        new(Sonnet, "Sonnet", 2, 10),
-        new(Haiku, "Haiku", 0.10, 0.50),
-    ];
-
-    /// <summary>
-    /// A typical question's cost in US cents: ~3,000 tokens in (instructions + PC summary + question) and ~600 out
-    /// (thinking included). An estimate for the settings text; the provider bills the real amount.
-    /// </summary>
-    public static double TypicalCents(AssistantModel m) => (3000 * m.InputPerMTok + 600 * m.OutputPerMTok) / 1_000_000 * 100;
 }
