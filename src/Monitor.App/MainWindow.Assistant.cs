@@ -14,7 +14,8 @@ public partial class MainWindow
     public void OpenAssistant()
     {
         HookAssistant();
-        _vm.AssistantOpen = true;
+        if (_vm.AssistantOpen) _ = _vm.Assistant.OpenAsync();   // already open (kept from earlier): fresh chips
+        else _vm.AssistantOpen = true;
         Dispatcher.BeginInvoke(() => { AskScroll.ScrollToEnd(); AskInput.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
     }
 

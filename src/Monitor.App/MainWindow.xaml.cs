@@ -25,6 +25,8 @@ public partial class MainWindow : Window
         _vm.PropertyChanged += OnViewModelChanged;
         Loc.Instance.PropertyChanged += OnLanguageChanged;
         RefreshCodeStrings();
+        // Re-opened from the tray with the chat left open earlier in this session: show it as it was.
+        if (_vm.AssistantOpen) Loaded += (_, _) => OpenAssistant();
     }
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => RefreshCodeStrings();

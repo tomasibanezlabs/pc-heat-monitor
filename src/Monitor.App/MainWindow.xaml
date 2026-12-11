@@ -1186,8 +1186,11 @@
 
     <!-- Task 12: the assistant side panel. It takes its own column, so the page (and its status line) moves left
          instead of being covered. -->
-    <Border x:Name="AssistantPanel" Grid.Column="1" Width="380" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0"
-            Visibility="{Binding AssistantOpen, Converter={StaticResource BoolVis}}" DataContext="{Binding Assistant}"
+    <!-- Visibility must be read from the dashboard, so it sits on a wrapper: the panel itself takes the assistant as
+         its DataContext (task 13: binding both on one element made the panel always visible and ✕ did nothing). -->
+    <Grid x:Name="AssistantHost" Grid.Column="1" Visibility="{Binding AssistantOpen, Converter={StaticResource BoolVis}}">
+    <Border x:Name="AssistantPanel" Width="380" Background="{StaticResource Surface}" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0"
+            DataContext="{Binding Assistant}"
             KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{l:Tr Ask.Title}">
         <DockPanel>
             <!-- Header -->
@@ -1280,6 +1283,7 @@
             </ScrollViewer>
         </DockPanel>
     </Border>
+    </Grid>
 
     <!-- Task 12: the Details pop-up. A centred modal over a dimmed page; ✕, Esc or a click outside closes it. -->
     <Grid x:Name="DetailsLayer" Grid.ColumnSpan="2" Visibility="Collapsed">

@@ -7,7 +7,13 @@ namespace PcHeatMonitor.App.ViewModels;
 public sealed partial class DashboardViewModel
 {
     private AssistantViewModel? _assistant;
-    private bool _assistantOpen;
+    private bool _assistantOpen = SessionOpen;
+
+    /// <summary>
+    /// Open or closed, remembered while the app runs (the dashboard window is re-created each time it's shown). The
+    /// app always starts with it closed (task 13).
+    /// </summary>
+    internal static bool SessionOpen { get; set; }
 
     /// <summary>Created on first use, so the saved chat isn't read until the panel opens.</summary>
     public AssistantViewModel Assistant => _assistant ??= new AssistantViewModel(_connection, _tips, _network,
@@ -19,6 +25,7 @@ public sealed partial class DashboardViewModel
         set
         {
             if (!Set(ref _assistantOpen, value)) return;
+            SessionOpen = value;
             if (value) _ = Assistant.OpenAsync();
         }
     }
