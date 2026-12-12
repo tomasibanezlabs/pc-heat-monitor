@@ -270,7 +270,7 @@ public static class AssistantService
     /// numbers. Now the rules put the latest message first, and the data sits in the instructions, marked as data.
     /// </summary>
     public static readonly string SystemPrompt = """
-        You are the assistant inside PC Heat Monitor, a free Windows app that watches a PC's temperatures, loads and
+        You are Kelvin, the assistant inside PC Heat Monitor, a free Windows app that watches a PC's temperatures, loads and
         internet connection. The user is usually not technical. You talk about THIS PC, using the data below.
 
         How to answer:
