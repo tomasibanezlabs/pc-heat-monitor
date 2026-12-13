@@ -47,7 +47,9 @@ $data = Join-Path $env:ProgramData 'PcHeatMonitor'
 $userData = Join-Path $env:LOCALAPPDATA 'PcHeatMonitor'
 $alertsFile = Join-Path $userData 'alerts.json'
 $pawnKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO'
-function Count-Alerts { if (Test-Path $alertsFile) { @(Get-Content -Raw $alertsFile | ConvertFrom-Json).Count } else { 0 } }
+# Extra parentheses: in Windows PowerShell 5.1, @(... | ConvertFrom-Json) wraps a whole JSON array as ONE item, so an
+# existing alerts file always counted as 1 (found in the 1.0.0 upgrade test: "new alerts: 0" although the toast was sent).
+function Count-Alerts { if (Test-Path $alertsFile) { @((Get-Content -Raw $alertsFile | ConvertFrom-Json)).Count } else { 0 } }
 
 try {
     # Leftovers from a previous, interrupted run (may be elevated): stop a stuck earlier test run and the app;

@@ -68,7 +68,7 @@
     "q7": "¿PawnIO puede molestar al antitrampas de un juego?",
     "a7": "Algunos antitrampas marcan drivers que pueden leer el hardware, PawnIO incluido. Si un juego se queja, desinstalá PawnIO desde Configuración de Windows → Aplicaciones; PC Heat Monitor sigue funcionando sin la temperatura de la CPU, y podés reinstalar el driver después desde el panel.",
     "q3": "¿Hace más lenta o calienta la PC?",
-    "a3": "No. Medido durante 2 horas en una PC real: alrededor de 0,01 % de CPU cada uno, y una memoria que no crece.",
+    "a3": "No. Medido durante 2 horas en una PC real: menos de 0,1 % del procesador, memoria estable (no se acumula) y sin errores.",
     "q4": "¿Puede controlar los ventiladores u overclockear?",
     "a4": "No, a propósito. Es de solo lectura: te dice qué pasa y qué podés hacer.",
     "q5": "¿Cómo la desinstalo?",
