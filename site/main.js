@@ -109,7 +109,7 @@
   var saved = null;
   try { saved = localStorage.getItem("lang"); } catch (e) { /* storage blocked: fine */ }
   // ?lang=es (links from the Spanish app) wins over the saved choice and the browser language.
-  var fromUrl = (/[?&]lang=(en|es)/.exec(location.search) || [])[1];
+  var fromUrl = (/[?&]lang=(en|es)\b/.exec(location.search) || [])[1];
   var initial = fromUrl || saved || ((navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en");
   if (initial === "es") apply("es");
   document.querySelectorAll(".lang button").forEach(function (b) {
