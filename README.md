@@ -1,18 +1,26 @@
+<p align="center"><img src="assets/brand/pc-heat-monitor-logo.svg" alt="PC Heat Monitor logo" width="96" height="96"></p>
+
 # PC Heat Monitor
 
-**Know when your PC is getting too hot, why, and what to do about it.** A small Windows app that sits in
-the tray, shows the temperature of your CPU, graphics card and drives, warns you before something
-overheats or slows itself down, and tells you which program heated it up. In English and Spanish.
+**Know how your PC is doing, why, and what to do about it.** A small, free Windows app for the tray: the
+temperature of your CPU, graphics card and drives with alerts before something overheats, the programs using
+your PC, how your internet is doing, and Kelvin, an assistant that answers your questions in plain words.
+In English and Spanish.
 
-![PC Heat Monitor dashboard: a graphics card throttling at 90 °C, with the reason and what to do](docs/screenshots/public/dashboard-en.png)
+![PC Heat Monitor in Simple view: every part fine except a warm graphics card, and the programs using the PC](docs/screenshots/public/dashboard-en.png)
 
-**[Download for Windows](https://github.com/tomasibanezlabs/pc-heat-monitor/releases/latest/download/PC-Heat-Monitor-Setup.exe)**
+**[Download for Windows (1.0.0)](https://github.com/tomasibanezlabs/pc-heat-monitor/releases/latest/download/PC-Heat-Monitor-Setup.exe)**
 · [All releases](https://github.com/tomasibanezlabs/pc-heat-monitor/releases)
-· [Website](https://pc-heat-monitor.netlify.app/)
+· [Website](https://pcheatmonitor.netlify.app/)
 · [Verify your download](docs/VERIFY.md)
+· [What's new](CHANGELOG.md)
 
 ## What it does
 
+- **Simple or Detailed:** Simple shows a few friendly cards and one sentence about what matters; Detailed shows
+  every sensor and number. Every part has a **Details** pop-up with its last hour's chart, clocks, fans and limits.
+- **"What's using your PC":** the programs using the most processor, graphics and memory right now, grouped with
+  everything they started.
 - **Tray icon with the hottest part's temperature**, coloured by status: Fine, Warm, Hot, Throttling,
   Critical (always with a word too, never colour alone).
 - **Alerts that don't nag:** only after the heat lasts, once per hot spell, with a cooldown and an hourly
@@ -25,16 +33,24 @@ overheats or slows itself down, and tells you which program heated it up. In Eng
 - **Internet card:** Good, Fair, Poor or Offline in plain words, Wi-Fi signal, what you're using now, and one
   sentence when something's wrong ("Weak Wi-Fi signal (32 %): move closer to the router or use a cable"). One
   notification when the connection drops for real, and one when it's back. "Run a speed test" opens a website.
-- **"Ask about your PC":** a chat panel (bottom-right button, or the tray menu) that answers "why is my PC hot?",
-  "what's using it?", "is my Wi-Fi OK?", "what happened yesterday at 21:00?" or "should I upgrade?" from this PC's
-  own numbers: evidence first, then what to do and how safe it is. Offline, in English and Spanish. Select and copy
-  any message. Optional "Smarter answers" (off by default): connect a free AI (Groq or Google Gemini, no card), a
+- **Ask Kelvin ("Ask about your PC"):** a chat (the mascot button bottom right, or the tray menu) that answers
+  "why is my PC hot?", "what's using it?", "is my Wi-Fi OK?", "why did my PC crash?" or "should I upgrade?" from
+  this PC's own numbers, and follow-ups like "why?" or "and the CPU?". Crash questions read Windows' own log for
+  the last 7 days. Offline, in English and Spanish. Select and copy any message. Optional "Smarter answers" (off by default): connect a free AI (Groq or Google Gemini, no card), a
   private one that runs on this PC (Ollama) or Anthropic's Claude (paid, your own key) in three short steps.
 - **Read-only:** it never changes fan speeds, clocks, voltages or power settings.
 
-| Tray | Tips | Notification |
-|---|---|---|
-| ![Tray icon and tooltip](docs/screenshots/public/tray-en.png) | ![Tips with evidence](docs/screenshots/public/dashboard-tips-en.png) | ![Notification](docs/screenshots/public/toast-en.png) |
+| Detailed view | Details pop-up |
+|---|---|
+| ![Detailed view with every number](docs/screenshots/public/detailed-en.png) | ![The graphics card's Details pop-up](docs/screenshots/public/details-en.png) |
+| **Kelvin, the assistant** | **Internet monitor** |
+| ![Kelvin answering why the PC is hot](docs/screenshots/public/chat-en.png) | ![The Internet Details pop-up with a weak Wi-Fi signal](docs/screenshots/public/internet-en.png) |
+
+| Tray | Notification |
+|---|---|
+| ![Tray icon and tooltip](docs/screenshots/public/tray-en.png) | ![Notification](docs/screenshots/public/toast-en.png) |
+
+Screenshots use synthetic data (made-up parts and programs).
 
 ## Install
 
@@ -42,16 +58,15 @@ overheats or slows itself down, and tells you which program heated it up. In Eng
    [latest release](https://github.com/tomasibanezlabs/pc-heat-monitor/releases/latest)
    (optional: [check its SHA-256](docs/VERIFY.md)).
 2. Run it and accept the administrator prompt (see below why).
-3. **For CPU temperatures**, Windows needs the free **PawnIO** driver. From 0.2.0 the installer offers to
-   install it (ticked by default) and the dashboard has an **Install driver** button; with 0.1.0, install it
-   from [pawnio.eu](https://pawnio.eu). Restart if asked. Without it, everything else works and the CPU
+3. **For CPU temperatures**, Windows needs the free **PawnIO** driver. The installer offers to install it
+   (ticked by default) and the dashboard has an **Install driver** button. Restart if asked. Without it, everything else works and the CPU
    temperature shows as unavailable.
 
 Uninstall from Windows Settings → Apps. The uninstaller removes the service, the app, its startup entry
 and, if you choose, your history.
 
 **Requirements:** Windows 10 (version 1809 or later) or Windows 11, 64-bit. Nothing else: .NET is included.
-About 50 MB to download, 170 MB installed.
+About 53 MB to download, 186 MB installed.
 
 ## How it works
 
@@ -83,16 +98,34 @@ About 50 MB to download, 170 MB installed.
 
 ## Privacy
 
-No account, no telemetry, no ads. Sensor data and history stay on your PC
+No account, no telemetry, no ads. **Nothing leaves your PC unless you turn on Smarter answers** (and then only
+when you press Send). Sensor data and history stay on your PC
 (`%ProgramData%\PcHeatMonitor` for the service, `%LOCALAPPDATA%\PcHeatMonitor` for the app). The only
-network request is "Check for updates" in About, which **runs only when you click it** and only asks GitHub for the
-latest release. The Internet card uses what Windows already knows plus a tiny ping to your own router, which stays in
+other network requests are "Check for updates" in About and the PawnIO download, which **run only when you click
+them**. The Internet card uses what Windows already knows plus a tiny ping to your own router, which stays in
 your home network; pinging the internet itself (`1.1.1.1` by default) is an option, **off by default**. Wi-Fi names
 are never logged or exported ([SECURITY.md](SECURITY.md)). The assistant answers offline; "Smarter answers" (off by
 default) sends your question and an anonymised summary to the provider you connected (Groq, Google or Anthropic)
 only when you press Send, after showing you exactly what will be sent, and the footer says so while it's on. With
 the AI on this PC (Ollama) nothing leaves the PC. "Export a report" makes an anonymised summary (parts by type, temperatures, limits, tips;
 no names, programs or file paths) that you can share if you want help.
+
+## The assistant and AI providers
+
+Kelvin answers **offline** by default, from the numbers this app measured. "Smarter answers" is optional and off
+until you connect a provider in three short steps:
+
+| Provider | Cost | Where it runs |
+|---|---|---|
+| Groq | Free (no card, daily limits) | Groq's servers |
+| Google Gemini | Free (no card; Google may use free-tier questions to improve its products) | Google's servers |
+| Ollama | Free | On your own PC: nothing leaves it |
+| Anthropic Claude | Paid, your own key (well under one US cent per question with Haiku) | Anthropic's servers |
+
+When it's on, each question you send goes with an anonymised summary (temperatures, limits, loads, internet
+numbers, crash times; no user or PC name, paths, Wi-Fi name, serials or MAC addresses; program names only if
+you allow them). "What will be sent ▸" shows the exact text, the first send asks you to confirm, and the app's
+footer says it's on. Keys are stored encrypted for your Windows account only. Details: [SECURITY.md](SECURITY.md).
 
 ## Antivirus and SmartScreen
 

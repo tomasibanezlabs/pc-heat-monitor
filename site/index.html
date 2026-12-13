@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PC Heat Monitor: know when your PC runs hot, and why</title>
-<meta name="description" content="Free, open-source Windows app that shows your CPU, graphics card and drive temperatures, warns you before they overheat, and tells you which program heated them up. No account, no telemetry.">
+<title>PC Heat Monitor: your PC's heat, programs and internet, explained</title>
+<meta name="description" content="Free, open-source Windows app: CPU, graphics and drive temperatures, what's using your PC, how your internet is doing, and an assistant that explains it all in plain words. No account, no telemetry.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#14161a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -26,32 +26,40 @@
 <main id="main">
   <section class="hero wrap">
     <div class="hero-text">
-      <h1 data-i18n="hero.title">Know when your PC runs hot, why, and what to do about it.</h1>
-      <p class="lead" data-i18n="hero.lead">A small Windows app for the tray: your CPU, graphics card and drive temperatures, alerts before something overheats or slows itself down, and the program that heated it up. Free and open source.</p>
+      <h1 data-i18n="hero.title">Know how your PC is doing, why, and what to do about it.</h1>
+      <p class="lead" data-i18n="hero.lead">A small Windows app for the tray: temperatures with alerts before something overheats, the programs using your PC, how your internet is doing, and Kelvin, an assistant that answers your questions in plain words. Free and open source.</p>
       <div class="cta">
         <a class="btn" id="download" href="https://github.com/tomasibanezlabs/pc-heat-monitor/releases/latest/download/PC-Heat-Monitor-Setup.exe">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M11 3h2v10.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17V3zM5 19h14v2H5z"/></svg>
           <span data-i18n="hero.download">Download for Windows</span>
         </a>
-        <p class="meta"><span data-i18n="hero.version">Version</span> <span data-release="version">0.1.0</span> · <span data-release="size">49.9 MB</span> · <span data-i18n="hero.req">Windows 10 (1809+) or 11, 64-bit</span></p>
+        <p class="meta"><span data-i18n="hero.version">Version</span> <span data-release="version">1.0.0</span> · <span data-release="size">53 MB</span> · <span data-i18n="hero.req">Windows 10 (1809+) or 11, 64-bit</span></p>
         <p class="meta"><a href="#verify" data-i18n="hero.verify">Verify the download</a> · <a href="https://github.com/tomasibanezlabs/pc-heat-monitor" data-i18n="hero.source">Source code</a></p>
       </div>
     </div>
     <figure class="shot">
-      <img data-shot src="img/dashboard-en.webp" data-src-es="img/dashboard-es.webp" width="1024" height="1061" alt="The dashboard: a graphics card throttling at 90 °C, with the reason and what to do" data-i18n-alt="hero.alt" fetchpriority="high">
+      <img data-shot src="img/dashboard-en.webp" data-src-es="img/dashboard-es.webp" width="1008" height="861" alt="The dashboard in Simple view: every part fine except a warm graphics card, and the programs using the PC" data-i18n-alt="hero.alt" fetchpriority="high">
     </figure>
   </section>
 
   <section class="wrap features" aria-labelledby="what">
     <h2 id="what" data-i18n="what.title">What it does</h2>
     <ul class="grid">
+      <li><h3 data-i18n="f7.t">Simple or Detailed</h3><p data-i18n="f7.d">Simple shows a few friendly cards and one sentence about what matters. Detailed shows every sensor and number. Each part has a Details pop-up with its chart and limits.</p></li>
       <li><h3 data-i18n="f1.t">Temperature in the tray</h3><p data-i18n="f1.d">The hottest part's temperature, coloured by status (Fine, Warm, Hot, Throttling, Critical), always with a word too.</p></li>
       <li><h3 data-i18n="f2.t">Alerts that don't nag</h3><p data-i18n="f2.d">Only when the heat lasts, once per hot spell, with a cooldown. Non-critical alerts wait while you play fullscreen.</p></li>
-      <li><h3 data-i18n="f3.t">Who heated it up</h3><p data-i18n="f3.d">The programs that used the CPU or graphics card most while it was hot, grouped with everything they launched.</p></li>
+      <li><h3 data-i18n="f3.t">What's using your PC</h3><p data-i18n="f3.d">The programs using the most processor, graphics and memory, grouped with everything they started, and which one heated the PC up.</p></li>
+      <li><h3 data-i18n="f8.t">Internet monitor</h3><p data-i18n="f8.d">Good, Fair, Poor or Offline in plain words, with Wi-Fi signal and one sentence when something's wrong. One notification when the connection really drops.</p></li>
+      <li class="kelvin"><h3><img src="img/mascot.png" alt="" width="32" height="32"><span data-i18n="f9.t">Ask Kelvin</span></h3><p data-i18n="f9.d">A chat that answers "why is my PC hot?", "is my Wi-Fi OK?", "why did my PC crash?" or "should I upgrade?" from your PC's own numbers. Offline; optional smarter answers with a free AI.</p></li>
       <li><h3 data-i18n="f4.t">Tips with evidence</h3><p data-i18n="f4.d">Each tip says what was measured, for how long, against which limit, and what to do. From "nothing to fix" to "clean the dust filters".</p></li>
-      <li><h3 data-i18n="f5.t">What limits your game</h3><p data-i18n="f5.d">GPU-bound (normal), CPU-bound, or held back by heat.</p></li>
-      <li><h3 data-i18n="f6.t">History</h3><p data-i18n="f6.d">1 hour, 24 hours and 7 days per part, with its limit drawn on the chart. In English and Spanish.</p></li>
+      <li><h3 data-i18n="f6.t">History</h3><p data-i18n="f6.d">1 hour, 24 hours and 7 days per part, with its limit drawn on the chart, and what limits your game. In English and Spanish.</p></li>
     </ul>
+    <div class="gallery">
+      <figure><img data-shot src="img/detailed-en.webp" data-src-es="img/detailed-es.webp" width="800" height="683" loading="lazy" alt="Detailed view: every part with its limit, load, clock and power, and the Internet card with router delay and signal" data-i18n-alt="alt.detailed"><figcaption data-i18n="cap.detailed">Detailed view: every number, for people who want them.</figcaption></figure>
+      <figure><img data-shot src="img/details-en.webp" data-src-es="img/details-es.webp" width="800" height="683" loading="lazy" alt="The graphics card's Details pop-up: last hour's chart, temperatures, load, clocks and limits" data-i18n-alt="alt.details"><figcaption data-i18n="cap.details">A Details pop-up for each part.</figcaption></figure>
+      <figure><img data-shot src="img/chat-en.webp" data-src-es="img/chat-es.webp" width="800" height="683" loading="lazy" alt="Kelvin's chat answering why the PC is hot: the graphics card is warm but OK, 17 °C below its limit" data-i18n-alt="alt.chat"><figcaption data-i18n="cap.chat">Kelvin answers from your PC's own numbers.</figcaption></figure>
+      <figure><img data-shot src="img/internet-en.webp" data-src-es="img/internet-es.webp" width="800" height="683" loading="lazy" alt="The Internet Details pop-up: weak Wi-Fi signal, speed now, router delay and lost pings" data-i18n-alt="alt.internet"><figcaption data-i18n="cap.internet">The internet monitor, in plain words.</figcaption></figure>
+    </div>
     <div class="pair">
       <figure><img data-shot src="img/tray-en.png" data-src-es="img/tray-es.png" width="326" height="106" loading="lazy" alt="Tray icon showing 90 and a tooltip listing each part" data-i18n-alt="alt.tray"><figcaption data-i18n="cap.tray">The tray icon and its tooltip.</figcaption></figure>
       <figure><img data-shot src="img/toast-en.png" data-src-es="img/toast-es.png" width="396" height="146" loading="lazy" alt="Notification: your GPU is slowing down from heat" data-i18n-alt="alt.toast"><figcaption data-i18n="cap.toast">One notification per hot spell, with the evidence.</figcaption></figure>
@@ -63,8 +71,8 @@
     <div class="cols">
       <div class="card"><h3 data-i18n="how.svc.t">A read-only sensor service</h3><p data-i18n="how.svc.d">Windows only lets administrator-level code read CPU, motherboard and drive sensors. So a small background service does that and nothing else: it reads sensors every second and keeps 30 days of history. The app you see runs as you, with no special rights.</p></div>
       <div class="card"><h3 data-i18n="how.ro.t">It never changes anything</h3><p data-i18n="how.ro.d">No fan speeds, clocks, voltages or power settings. The service has no network code and answers one private channel that only your account and Windows can open; it never runs anything it receives.</p></div>
-      <div class="card"><h3 data-i18n="how.drv.t">The PawnIO driver, for CPU temperatures</h3><p data-i18n="how.drv.d">CPU temperature sensors can only be read from kernel mode. PawnIO is a signed, open-source driver used by LibreHardwareMonitor and other tools. It isn't bundled: the installer (from 0.2.0) downloads the official release and checks its fingerprint, or you install it from pawnio.eu. Everything else works without it.</p></div>
-      <div class="card"><h3 data-i18n="how.priv.t">Private by design</h3><p data-i18n="how.priv.d">No account, no telemetry, no ads. Your data stays on your PC. The only request to the internet is "Check for updates" in About, and it runs only when you click it.</p></div>
+      <div class="card"><h3 data-i18n="how.drv.t">The PawnIO driver, for CPU temperatures</h3><p data-i18n="how.drv.d">CPU temperature sensors can only be read from kernel mode. PawnIO is a signed, open-source driver used by LibreHardwareMonitor and other tools. It isn't bundled: the installer offers it (ticked by default), downloads the official release and checks its fingerprint. Everything else works without it.</p></div>
+      <div class="card"><h3 data-i18n="how.priv.t">Private by design</h3><p data-i18n="how.priv.d">No account, no telemetry, no ads. Nothing leaves your PC unless you turn on Smarter answers for the assistant, and then only when you press Send. "Check for updates" and the driver download run only when you click them.</p></div>
     </div>
   </section>
 
@@ -82,13 +90,13 @@
   <section class="wrap" aria-labelledby="faq">
     <h2 id="faq" data-i18n="faq.title">Questions</h2>
     <details><summary data-i18n="q1">Is it free?</summary><p data-i18n="a1">Yes. Free, MIT-licensed and open source, with no ads, account or paid version.</p></details>
-    <details><summary data-i18n="q2">The CPU shows no temperature.</summary><p data-i18n="a2">Install the free PawnIO driver and restart. From version 0.2.0 the installer offers it (ticked by default) and the dashboard has an Install driver button; it downloads the official release and checks its fingerprint. With 0.1.0, install it from pawnio.eu.</p></details>
-    <details id="faq-driver"><summary data-i18n="q8">Why does it need a driver?</summary><p data-i18n="a8">Windows only lets kernel-mode code read the CPU's temperature sensors. PawnIO is a small, signed, open-source driver that does just that, read-only; LibreHardwareMonitor and other tools use it too. It's optional: without it everything works except the CPU temperature.</p></details>
+    <details><summary data-i18n="q2">The CPU shows no temperature.</summary><p data-i18n="a2">The free PawnIO driver is missing. Press Install driver on the dashboard (or keep the installer's checkbox ticked); it downloads the official release and checks its fingerprint. Restart if asked.</p></details>
+    <details id="faq-driver"><summary data-i18n="q8">Why does it need a driver?</summary><p data-i18n="a8">Windows only lets kernel-mode code read the CPU's temperature sensors. PawnIO is a small, signed, open-source driver that does just that, read-only; LibreHardwareMonitor and other tools use it too. How it installs: the installer's checkbox (ticked by default) or the dashboard's Install driver button downloads the official PawnIO release from GitHub, checks it against a fixed fingerprint and installs it silently. Uninstalling PC Heat Monitor leaves it in place unless you choose to remove it. It's optional: without it everything works except the CPU temperature.</p></details>
     <details><summary data-i18n="q7">Can PawnIO upset a game's anti-cheat?</summary><p data-i18n="a7">Some anti-cheat systems flag drivers that can read hardware, PawnIO included. If a game complains, uninstall PawnIO from Windows Settings → Apps; PC Heat Monitor keeps working without CPU temperature, and you can reinstall the driver later from the dashboard.</p></details>
-    <details><summary data-i18n="q3">Will it slow my PC down or heat it up?</summary><p data-i18n="a3">No. Measured in the background: about 0.01 % CPU and around 60 MB of memory each for the app and the service.</p></details>
+    <details><summary data-i18n="q3">Will it slow my PC down or heat it up?</summary><p data-i18n="a3">No. Measured over 2 hours on a real PC: about 0.01 % CPU for each, and memory that stays flat.</p></details>
     <details><summary data-i18n="q4">Can it control my fans or overclock?</summary><p data-i18n="a4">No, on purpose. It's read-only: it tells you what's happening and what you can do.</p></details>
     <details><summary data-i18n="q5">How do I uninstall it?</summary><p data-i18n="a5">Windows Settings → Apps → PC Heat Monitor → Uninstall. It removes the service, the app and its startup entry, and asks whether to keep your history.</p></details>
-    <details id="faq-internet"><summary data-i18n="q9">Does the app use the internet?</summary><p data-i18n="a9">Only when you ask. "Check for updates" and the driver download run when you click them. The Internet card reads what Windows already knows (Wi-Fi signal, traffic, connection status) and sends a tiny ping to your own router, which never leaves your home network. "Also check the internet itself" pings one address (1.1.1.1 by default) every 15 seconds: it's off unless you turn it on in Settings. Speed tests open a website in your browser; the app never runs one, and your Wi-Fi name is never logged or exported.</p></details>
+    <details id="faq-internet"><summary data-i18n="q9">Does the app use the internet?</summary><p data-i18n="a9">Only when you ask. "Check for updates" and the driver download run when you click them. The Internet card reads what Windows already knows (Wi-Fi signal, traffic, connection status) and sends a tiny ping to your own router, which never leaves your home network. "Also check the internet itself" pings one address (1.1.1.1 by default) every 15 seconds: it's off unless you turn it on in Settings. Speed tests open a website in your browser; the app never runs one, and your Wi-Fi name is never logged or exported. The assistant works offline; only if you turn on Smarter answers does it send your question to the provider you chose.</p></details>
     <details id="faq-assistant-free"><summary data-i18n="q11">Is the assistant free?</summary><p data-i18n="a11">Yes. The offline answers are free and always will be. For smarter answers you can connect Groq or Google Gemini for free (no card, within their free limits; when you hit one, you get the offline answer and can try later), or run a free AI on your own PC with Ollama (private, but slow without a graphics card). Anthropic's Claude gives the best answers and is paid with your own key: with the default Haiku model, a question costs well under one US cent.</p></details>
     <details id="faq-assistant"><summary data-i18n="q10">Does the assistant send my data?</summary><p data-i18n="a10">No, not by default. "Ask about your PC" answers offline, from the numbers the app already measured on your PC. "Smarter answers" is optional and off until you connect one. With the AI on your PC (Ollama), nothing leaves the PC. With Groq, Google or Anthropic, only when you press Send, your question and an anonymised summary go to that company: no user or PC name, folder paths, Wi-Fi name, serial numbers or MAC addresses, and program names only if you allow them. You see exactly what will be sent before the first send, and the app's footer says it's on. On Google's free tier, Google may use your questions to improve its products; the app tells you before you pick it. The assistant only answers: it can't change anything.</p></details>
     <details><summary data-i18n="q6">Does it work on laptops?</summary><p data-i18n="a6">Yes, on Windows 10 (1809+) and 11, 64-bit. Which sensors exist depends on the hardware; the app says when one isn't available.</p></details>

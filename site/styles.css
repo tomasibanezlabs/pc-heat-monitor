@@ -64,6 +64,11 @@ main > section.wrap { padding-left: 16px; padding-right: 16px; }
 .pair { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .pair figure { margin: 0; }
 .pair img { border-radius: 8px; border: 1px solid var(--border); }
+.gallery { display: grid; gap: 24px; grid-template-columns: 1fr; margin-bottom: 32px; }
+@media (min-width: 760px) { .gallery { grid-template-columns: 1fr 1fr; } }
+.gallery figure { margin: 0; }
+.gallery img { border-radius: 8px; border: 1px solid var(--border); }
+.kelvin h3 { display: flex; align-items: center; gap: 10px; }
 figcaption { color: var(--muted); font-size: .9rem; margin-top: 8px; }
 .cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 
