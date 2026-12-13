@@ -90,17 +90,38 @@ jobs:
         run: |
           $sums = (Get-Content artifacts/installer/SHA256SUMS.txt -Raw).TrimEnd()
           $run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          # What's new: this version's section of CHANGELOG.md (from "## <version>" to the next "## ").
+          $log = Get-Content CHANGELOG.md -Raw -Encoding utf8
+          $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($env:VERSION))\b[^\n]*\n(.*?)(?=^## |\z)")
+          $changes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { 'See CHANGELOG.md.' }
           @"
           ## PC Heat Monitor $env:VERSION
 
-          **Download:** ``PC-Heat-Monitor-Setup.exe`` below (Windows 10 1809+ / 11, 64-bit).
-          For CPU temperatures, also install the free PawnIO driver from https://pawnio.eu.
+          **Download:** ``PC-Heat-Monitor-Setup.exe`` below (Windows 10 1809+ / 11, 64-bit, about 53 MB). Free, no account.
+
+          $changes
+
+          ### During install
+          - **PawnIO driver (for CPU temperatures):** the installer offers it, ticked by default. It downloads the official
+            PawnIO release from GitHub and checks it against a fixed SHA-256 fingerprint before installing. Untick it to skip;
+            everything else works without it. Some online games' anti-cheat may flag such drivers: see the README.
+          - **Windows SmartScreen** may warn because the installer isn't code-signed: More info → Run anyway, after checking
+            the SHA-256 below.
+
+          ### Optional AI providers
+          The assistant answers offline. "Smarter answers" is off by default; if you connect Groq, Google Gemini or
+          Anthropic's Claude, your question and an anonymised summary of this PC's numbers are sent to that company only when
+          you press Send (you see exactly what before the first send). With Ollama the AI runs on your PC and nothing leaves it.
+          Details: SECURITY.md.
 
           ### SHA-256
           ``````
           $sums
           ``````
-          Check it with ``Get-FileHash .\PC-Heat-Monitor-Setup.exe`` (see docs/VERIFY.md).
+          ### How to verify
+          In PowerShell, in the folder you downloaded to: ``Get-FileHash .\PC-Heat-Monitor-Setup.exe``. The hash must match the
+          line above. More ways, or how to build it yourself: docs/VERIFY.md.
+
           Built from $env:GITHUB_SHA by $run.
           "@ | Set-Content -Encoding utf8 release-notes.md
           $ghArgs = @('release', 'create', $env:TAG, '--draft', '--verify-tag', '--title', "PC Heat Monitor $env:VERSION", '--notes-file', 'release-notes.md',
